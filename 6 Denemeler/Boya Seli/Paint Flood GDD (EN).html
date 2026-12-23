@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paint Flood GDD</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column, same visual system as the other event GDDs; wide tables scroll inside their own box. */
+:root{
+  --bg:#f4f6f5; --panel:#ffffff; --fg:#17231f; --muted:#5b6b65; --line:#d8e2de;
+  --accent:#2d7a5a; --ok:#2f8a5f; --warn:#b5631f; --bad:#b23a3a;
+  --display:'Manrope',system-ui,sans-serif; --body:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0e1513;--panel:#15211d;--fg:#e2ece8;--muted:#98aaa3;--line:#25352f;--accent:#6cc79f;--ok:#5cc490;--warn:#e8a25e;--bad:#ec8a8a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1513;--panel:#15211d;--fg:#e2ece8;--muted:#98aaa3;--line:#25352f;--accent:#6cc79f;--ok:#5cc490;--warn:#e8a25e;--bad:#ec8a8a;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.55}
+.wrap{max-width:900px;margin:0 auto;padding-block:28px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:34px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:clamp(26px,5vw,36px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:22px;font-weight:800}
+h3{font-size:16px;font-weight:600}
+p{margin:0;max-width:72ch}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+header,section{display:flex;flex-direction:column;gap:12px}
+ul,ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;max-width:74ch}
+.tag{display:inline-block;font-family:var(--mono);font-size:11px;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:999px;border:1px solid var(--line);color:var(--muted);margin-right:6px;vertical-align:1px;white-space:nowrap}
+.tag.x{color:var(--bad);border-color:var(--bad)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 10px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font-size:12px;color:var(--muted);font-weight:600}
+td.n,th.n{text-align:right;white-space:nowrap}
+.small{font-size:13px;color:var(--muted)}
+code{font-family:var(--mono);font-size:.9em;overflow-wrap:anywhere}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.flow .s{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:4px;min-width:0}.flow .s b{font-family:var(--display);font-size:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<span class="eyebrow">Cleaner Quest · GDD · Event</span>
+<h1>Paint Flood</h1>
+<p>Every new level the player clears, from wherever they are on the map, earns <strong>2 paint cans</strong>. The event screen is a wall of coloured tiles; the player's paint starts in the top-left corner. The player picks a colour below: the paint turns that colour and <strong>swallows every touching tile of that colour</strong>. Stars and gifts on swallowed tiles fill the reward bar; when the whole wall is painted a bonus pays out and the next, slightly bigger wall begins.</p>
+<p class="small">Prototype: <code>13 Boya Seli/Boya Seli - prototip.html</code> (opens in a browser; source <code>ga/liveops-proto/src/boya.html</code>). Length: 12 days. Unlock level: open.</p>
+</header>
+
+<section>
+<h2>1. Design principles</h2>
+<ul>
+<li><strong>Levels earn the tries, the player makes the choice.</strong> A level earns cans. Every can is a choice: which colour swallows the most tiles, which one opens a path to the gift?</li>
+<li><strong>From where you are.</strong> Cans only come from new levels cleared for the first time; no going back to old levels.</li>
+<li><strong>Start small, grow.</strong> The first wall is 6×6 with 3 colours; each wall is a little bigger. The player learns the rule on a small wall.</li>
+<li><strong>You can see what will happen.</strong> The paint has a white line round its edge; tiles touching the paint are dashed. "If I pick this colour, the dashed tiles of that colour join" reads straight off the screen.</li>
+<li><strong>First reward in the first session.</strong> Step 1 is 3 stars; the gift cans are enough.</li>
+<li><strong>Not laundry, not an existing mini-game.</strong> The paint colours a wall; no washing or sorting. None of the game's mini-games (Carpet Care, Tray Triples, Grid, Physics, Yarn Studio) is about painting an area. Unlike Foam Chain, where you tap a group and it pops, here there is one growing area and every pick changes its colour.</li>
+<li><strong>One screen:</strong> title, reward bar, wall, progress bar and cans fit a phone screen without scrolling (375×667 included).</li>
+</ul>
+</section>
+
+<section>
+<h2>2. Core loop</h2>
+<div class="flow">
+<div class="s"><span class="small">1</span><b>Win a level</b><span>+2 paint cans</span></div>
+<div class="s"><span class="small">2</span><b>Pick a colour</b><span>1 can: your paint turns that colour</span></div>
+<div class="s"><span class="small">3</span><b>Paint spreads</b><span>Touching tiles of that colour join</span></div>
+<div class="s"><span class="small">4</span><b>Stars</b><span>Swallowed stars and gifts fly to the bar</span></div>
+<div class="s"><span class="small">5</span><b>Wall done</b><span>Bonus and a bigger new wall</span></div>
+</div>
+</section>
+
+<section>
+<h2>3. Wall and paint</h2>
+<ul>
+<li>The wall is a square grid; each tile has a colour. The paint starts on the top-left tile and already covers the same-colour tiles touching it (at most 12% of the wall; a bigger start is re-dealt).</li>
+<li><strong>Picking a colour:</strong> one of the cans below (1 can). The current paint colour can't be picked (its can is faded). Every painted tile turns the new colour, then the tiles of that colour touching the paint side by side (not diagonally), and those touching them, join the paint.</li>
+<li><strong>Star tiles</strong> pay 1 star, <strong>gift tiles</strong> 3, the moment they join the paint.</li>
+<li><strong>Wall done:</strong> when every tile is painted, the wall bonus, a "Duvar boyandı!" (Wall painted!) celebration and the next wall.</li>
+<li>The cans are only the colours used on that wall.</li>
+</ul>
+</section>
+
+<section>
+<h2>4. Wall plan</h2>
+<div class="box"><table>
+<tr><th>Wall</th><th class="n">Size</th><th class="n">Colours</th><th class="n">Star / gift tiles</th><th class="n">Wall bonus</th><th class="n">Average cans</th></tr>
+<tr><td>1</td><td class="n">6×6</td><td class="n">3</td><td class="n">3 / 1</td><td class="n">+5</td><td class="n">4.4</td></tr>
+<tr><td>2</td><td class="n">8×8</td><td class="n">3</td><td class="n">5 / 2</td><td class="n">+7</td><td class="n">5.7</td></tr>
+<tr><td>3</td><td class="n">9×9</td><td class="n">4</td><td class="n">7 / 2</td><td class="n">+9</td><td class="n">9.1</td></tr>
+<tr><td>4</td><td class="n">10×10</td><td class="n">4</td><td class="n">8 / 3</td><td class="n">+10</td><td class="n">11.1</td></tr>
+<tr><td>5 on</td><td class="n">10×10</td><td class="n">5</td><td class="n">8 / 3</td><td class="n">+12</td><td class="n">~16</td></tr>
+</table></div>
+<p class="small">On the first walls colours come in big patches (a tile copies its left or top neighbour 55% of the time); on big walls this drops to 15% and the wall gets busier. Colours: red, yellow, blue; green joins on wall 3, purple on wall 5.</p>
+</section>
+
+<section>
+<h2>5. Reward bar</h2>
+<div class="box"><table>
+<tr><th>Step</th><th class="n">Stars</th><th>Reward</th><th class="n">Levels*</th><th class="n">Day**</th></tr>
+<tr><td>1</td><td class="n">3</td><td>50 coins</td><td class="n">0</td><td class="n">1</td></tr>
+<tr><td>2</td><td class="n">45</td><td>1 Coffee</td><td class="n">8</td><td class="n">2</td></tr>
+<tr><td>3</td><td class="n">100</td><td>100 coins</td><td class="n">21</td><td class="n">5</td></tr>
+<tr><td>4</td><td class="n">155</td><td>1 Care Pod</td><td class="n">37</td><td class="n">8</td></tr>
+<tr><td>5</td><td class="n">205</td><td><strong>Grand prize:</strong> permanent Painter frame + 200 coins</td><td class="n">49</td><td class="n">10</td></tr>
+</table></div>
+<p class="small">* Levels needed after the event opens, average player, median. ** For a player who plays 5 levels a day. Step 1 comes with the 4 gift cans.</p>
+<p class="small">Economy budget: the full bar is worth ~650 coins (Coffee 120, Care Pod 180 at single price). Walls pay no coins; ~11 coins per new level for an average player. Normal play pays ~73 coins per level.</p>
+</section>
+
+<section>
+<h2>6. Pacing target and simulation</h2>
+<p>Target: an average player who plays 5 levels a day gets the last reward on ~day 10–11 of 12; a player who picks colours at random does not make it.</p>
+<div class="box"><table>
+<tr><th>Player (5 levels a day, 124 cans)</th><th class="n">Stars / can</th><th class="n">Event stars</th><th class="n">Walls done</th><th class="n">Last reward</th></tr>
+<tr><td>Random: a random colour every time</td><td class="n">1.27</td><td class="n">~153</td><td class="n">6.4</td><td class="n">— (3-4 rewards)</td></tr>
+<tr><td>Average: 70% of picks the colour that swallows most (gifts count triple)</td><td class="n">1.98</td><td class="n">~240</td><td class="n">9.4</td><td class="n">day 10</td></tr>
+<tr><td>Good: always the colour that swallows most</td><td class="n">2.21</td><td class="n">~269</td><td class="n">10.4</td><td class="n">day 9</td></tr>
+</table></div>
+<div class="box"><table>
+<tr><th>Player (average)</th><th class="n">Cans in 12 days</th><th class="n">Stars</th><th class="n">Rewards</th></tr>
+<tr><td>2 levels a day</td><td class="n">52</td><td class="n">~114</td><td class="n">3/5</td></tr>
+<tr><td>3 levels a day</td><td class="n">76</td><td class="n">~153</td><td class="n">3/5 (very close to step 4)</td></tr>
+<tr><td>5 levels a day</td><td class="n">124</td><td class="n">~240</td><td class="n">5/5</td></tr>
+<tr><td>10 levels a day</td><td class="n">244</td><td class="n">~465</td><td class="n">5/5 (~day 5)</td></tr>
+</table></div>
+<p class="small">Measurement: the prototype's own code (dealing, spreading, stars and bonuses) ran 300 events per player type inside the page; a bot also played the 12 days start to finish with animations (no JS errors). Ad cans are not counted; 2 ads a day (+4 cans) move the last reward to ~day 8. Limit: how often a real player finds the colour that swallows most is an estimate.</p>
+<p class="small"><strong>Skill gap:</strong> 56% between random and average, 12% between average and good. Because the hand hint names the colour that swallows most and how many tiles, a player who waits for it plays close to "good"; see "Open decisions".</p>
+</section>
+
+<section>
+<h2>7. Ads</h2>
+<ul>
+<li>Twice a day, "watch an ad, +2 paint cans". Progress is never sold, only sped up.</li>
+<li>Cans are not sold for coins or real money.</li>
+</ul>
+</section>
+
+<section>
+<h2>8. Screen and feel</h2>
+<ul>
+<li><strong>Screen (top to bottom):</strong> title, coins and days left → stars and the 5-reward bar → wall (all remaining height) → "Wall N" and a painted-percentage bar → colour cans → can counter, "Level 231 · win · +2 cans" button, ad button.</li>
+<li><strong>Paint:</strong> painted tiles are glossy with diagonal streaks and a thick white line on their outer edge; a brush icon sits in the top-left corner. Tiles touching the paint carry a dashed white outline.</li>
+<li><strong>First open:</strong> one screen: a 4×4 example at the top (blue paint picks red and grows over its red neighbours), three steps below (Win a level +2 cans → Pick a colour: your paint turns that colour → Touching tiles of that colour join your paint), the line "The white-lined area is your paint. Dashed tiles touch it." and a grand prize preview.</li>
+<li><strong>Spreading:</strong> the old painted tiles switch colour first, then new tiles join in waves by distance from the paint (each tile bounces and flashes); the sound climbs with each wave. Star and gift tiles splash coloured paint.</li>
+<li><strong>Big swallow:</strong> 8+ tiles show "+N kare" (+N tiles), 14+ show "Boya seli!" (Paint flood!) with confetti.</li>
+<li><strong>Wall done:</strong> "Wall painted!", confetti, the bonus line; the new wall's tiles pop in on a diagonal wave from the corner; "Wall 3: 9×9, 4 colours".</li>
+<li><strong>Hand hint:</strong> if the player does nothing for a few seconds the hand taps the can that swallows most and says "Pick red: 6 dashed tiles join your paint". With no cans it points at the "Level" button.</li>
+<li><strong>Event end:</strong> a summary window (stars, rewards, walls painted, most tiles in one can). Unused cans are cleared; in the last 24 hours the home screen shows "use your cans".</li>
+</ul>
+</section>
+
+<section>
+<h2>9. Art and audio</h2>
+<ul>
+<li><strong>Existing art:</strong> star <code>Art/Sprites/icon_star</code>, gift <code>Resources/MiniGameGift/Gift_Closed</code>, coin, grand prize frame <code>Art/Characters/ProfileFrames/Frame_Plain_Coral</code> (named "Painter frame"; needs art approval).</li>
+<li><strong>New art</strong> (vectors and CSS in the prototype): paint cans (5 colours), brush, painted-tile texture, paint splash effect, event icon.</li>
+<li><strong>Audio:</strong> paint swish, rising notes along the spreading wave, star pick-up arpeggio, wall-done arpeggio, reward chime. Haptics: short on a pick, triple on a big swallow.</li>
+</ul>
+</section>
+
+<section>
+<h2>10. Analytics</h2>
+<ul>
+<li>Cans earned (level / ad) and spent; cans left unused at event end.</li>
+<li>Every pick: colour, tiles swallowed, tiles the best colour would have swallowed (did the player pick the best?), whether the hand hint was showing.</li>
+<li>Cans per wall by wall number; cans on wall 1 and the share of players who leave the event on wall 1 (is the tutorial easy enough?).</li>
+<li>How far players get on the bar; when the first reward is reached.</li>
+<li>New levels per day and D1/D3 during the event; event vs no-event groups (A/B).</li>
+</ul>
+</section>
+
+<section>
+<h2>Decisions</h2>
+<ol>
+<li>Flood-it rule: pick a colour, the paint turns that colour, touching tiles of that colour join.</li>
+<li>Cans only from new levels cleared from where the player is: 2 per level; 4 gift cans at event start; twice a day +2 for an ad.</li>
+<li>Walls start small and grow: 6×6 / 3 colours → 8×8 / 3 → 9×9 / 4 → 10×10 / 4 → 10×10 / 5. Starting paint at most 12%.</li>
+<li>White line round the paint, dashed tiles touching it; only the wall's colours have cans.</li>
+<li>Star tile 1, gift tile 3 stars; wall bonus +5 … +12.</li>
+<li>5 steps: 3 / 45 / 100 / 155 / 205 stars; step 1 with the gift cans. Grand prize: permanent Painter frame + 200 coins.</li>
+<li>12 days; unused cans are cleared at event end.</li>
+</ol>
+<h2>Open decisions</h2>
+<ol>
+<li><strong>How much should the hand hint say?</strong> It names the best colour and the tile count; this helps learning but ends the choice for a player who waits. Options: show the count only on the first two walls, or only light up the dashed tiles without naming a colour. <span class="tag x">open</span></li>
+<li><strong>Coins:</strong> walls pay no coins (~11 coins per level vs 14-15 in other events). +5–10 coins per wall could be added. <span class="tag x">open</span></li>
+<li><strong>Unlock level and calendar:</strong> Foam Chain unlocks at level 15; Paint Flood too? Which events run at the same time? <span class="tag x">open</span></li>
+<li><strong>Frame:</strong> the existing coral frame, or a new paint-themed frame? <span class="tag x">open</span></li>
+</ol>
+</section>
+</div>
+</body>
+</html>

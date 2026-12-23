@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vault Code GDD</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column, same visual system as the other event GDDs; wide tables scroll inside their own box. */
+:root{
+  --bg:#f4f6f5; --panel:#ffffff; --fg:#17231f; --muted:#5b6b65; --line:#d8e2de;
+  --accent:#2d7a5a; --ok:#2f8a5f; --warn:#b5631f; --bad:#b23a3a;
+  --display:'Manrope',system-ui,sans-serif; --body:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0e1513;--panel:#15211d;--fg:#e2ece8;--muted:#98aaa3;--line:#25352f;--accent:#6cc79f;--ok:#5cc490;--warn:#e8a25e;--bad:#ec8a8a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1513;--panel:#15211d;--fg:#e2ece8;--muted:#98aaa3;--line:#25352f;--accent:#6cc79f;--ok:#5cc490;--warn:#e8a25e;--bad:#ec8a8a;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.55}
+.wrap{max-width:900px;margin:0 auto;padding-block:28px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:34px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:clamp(26px,5vw,36px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:22px;font-weight:800}
+h3{font-size:16px;font-weight:600}
+p{margin:0;max-width:72ch}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+header,section{display:flex;flex-direction:column;gap:12px}
+ul,ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;max-width:74ch}
+.tag{display:inline-block;font-family:var(--mono);font-size:11px;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:999px;border:1px solid var(--line);color:var(--muted);margin-right:6px;vertical-align:1px;white-space:nowrap}
+.tag.x{color:var(--bad);border-color:var(--bad)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 10px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font-size:12px;color:var(--muted);font-weight:600}
+td.n,th.n{text-align:right;white-space:nowrap}
+.small{font-size:13px;color:var(--muted)}
+code{font-family:var(--mono);font-size:.9em;overflow-wrap:anywhere}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.flow .s{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:4px;min-width:0}.flow .s b{font-family:var(--display);font-size:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<span class="eyebrow">Cleaner Quest · GDD · Event</span>
+<h1>Vault Code</h1>
+<p>Every new level the player clears, from wherever they are on the map, earns <strong>1 guess</strong>. The event screen is a locked vault; its code is <strong>4 different symbols out of 6</strong>, in a set order. The player fills 4 slots and presses "Dene" (Try); each slot turns <strong>green</strong> (right symbol, right place), <strong>yellow</strong> (in the code, elsewhere) or <strong>grey</strong> (not in the code). A miss opens a new row underneath. The fewer guesses a vault takes, the more stars it pays.</p>
+<p class="small">Prototype: <code>14 Kasa Şifresi/Kasa Şifresi - prototip.html</code> (opens in a browser; source <code>ga/liveops-proto/src/kasa.html</code>). Length: 12 days. Unlock level: open.</p>
+</header>
+
+<section>
+<h2>1. Design principles</h2>
+<ul>
+<li><strong>Levels earn the tries, the player makes the choice.</strong> A level earns a guess. Each guess is a pure deduction: what did the colours tell me, which arrangement should I try now?</li>
+<li><strong>From where you are.</strong> Guesses only come from new levels cleared for the first time; no going back to old levels.</li>
+<li><strong>A familiar rule.</strong> Wordle with pictures: green, yellow, grey. The symbol keys below also keep the best colour they have shown (like the Wordle keyboard).</li>
+<li><strong>The screen opens as you go.</strong> At first there is a single row; every miss opens one more row underneath (up to 8). The player never faces 8 empty rows.</li>
+<li><strong>First reward in the first session.</strong> Step 1 is 6 stars: the first vault. ~88% of players open it with the 5 gift guesses.</li>
+<li><strong>Not laundry, not an existing mini-game.</strong> No laundry work; none of the game's mini-games is about cracking a code.</li>
+<li><strong>One screen:</strong> title, reward bar, vault, rows, symbol keys and buttons fit a phone screen without scrolling (375×667 included).</li>
+</ul>
+</section>
+
+<section>
+<h2>2. Core loop</h2>
+<div class="flow">
+<div class="s"><span class="small">1</span><b>Win a level</b><span>+1 guess</span></div>
+<div class="s"><span class="small">2</span><b>Pick 4 symbols</b><span>Fill the slots (free)</span></div>
+<div class="s"><span class="small">3</span><b>Try</b><span>1 guess: the slots take a colour</span></div>
+<div class="s"><span class="small">4</span><b>Missed?</b><span>A new row opens underneath</span></div>
+<div class="s"><span class="small">5</span><b>Vault opens</b><span>Stars and coins</span></div>
+</div>
+</section>
+
+<section>
+<h2>3. Vault and code</h2>
+<ul>
+<li><strong>Symbols (6):</strong> Coin, Star, Coffee, Care Pod, Gift, Quick Wash (the game's own icons). The code is 4 different ones; random for every vault.</li>
+<li><strong>Filling:</strong> tapping a symbol below puts it in the next slot; a symbol can't be used twice ("each symbol is in the code once"). "Sil" (Delete) removes the last symbol; tapping a filled slot clears it and the ones after it. Filling is free.</li>
+<li><strong>Try:</strong> pressed with 4 slots filled, spends 1 guess. The slots flip one by one and take a colour: green right place, yellow elsewhere, grey not in the code.</li>
+<li><strong>Symbol keys</strong> take the best colour seen for that symbol (green &gt; yellow &gt; grey).</li>
+<li><strong>Rows:</strong> the guesses made and the row being filled are shown; a miss slides a new row in underneath. Up to 8 guesses per vault.</li>
+<li><strong>Not opened in 8:</strong> the code is shown, +2 stars as consolation, a new vault.</li>
+</ul>
+</section>
+
+<section>
+<h2>4. Payout</h2>
+<div class="box"><table>
+<tr><th>Opened on guess</th><th class="n">1</th><th class="n">2</th><th class="n">3</th><th class="n">4</th><th class="n">5</th><th class="n">6</th><th class="n">7</th><th class="n">8</th><th class="n">Not opened</th></tr>
+<tr><td>Stars</td><td class="n">20</td><td class="n">18</td><td class="n">16</td><td class="n">14</td><td class="n">12</td><td class="n">10</td><td class="n">8</td><td class="n">6</td><td class="n">2</td></tr>
+</table></div>
+<p>Every opened vault also pays <strong>+10 coins</strong>. The current prize is shown next to the vault ("18 stars + 10") and drops by 2 stars with every miss.</p>
+</section>
+
+<section>
+<h2>5. Reward bar</h2>
+<div class="box"><table>
+<tr><th>Step</th><th class="n">Stars</th><th>Reward</th><th class="n">Day: ~4.4 guesses*</th><th class="n">Day: ~3.9 guesses*</th></tr>
+<tr><td>1</td><td class="n">6</td><td>50 coins</td><td class="n">1</td><td class="n">1</td></tr>
+<tr><td>2</td><td class="n">40</td><td>1 Coffee</td><td class="n">3</td><td class="n">2</td></tr>
+<tr><td>3</td><td class="n">85</td><td>100 coins</td><td class="n">6</td><td class="n">4</td></tr>
+<tr><td>4</td><td class="n">130</td><td>1 Care Pod</td><td class="n">10</td><td class="n">7</td></tr>
+<tr><td>5</td><td class="n">170</td><td><strong>Grand prize:</strong> permanent Vault frame + 200 coins</td><td class="n">12 (53%)</td><td class="n">9 (97%)</td></tr>
+</table></div>
+<p class="small">* Average guesses per vault; 5 levels a day, median. The steps were set for a person who opens a vault in ~4 guesses (last reward ~day 10–11). That assumption must be checked with real player data.</p>
+<p class="small">Economy budget: the full bar is worth ~650 coins (Coffee 120, Care Pod 180 at single price), plus ~130–160 coins from vaults. ~13–14 coins per new level for an average player. Normal play pays ~73 coins per level.</p>
+</section>
+
+<section>
+<h2>6. Pacing target and simulation</h2>
+<div class="box"><table>
+<tr><th>Player (5 levels a day, 65 guesses)</th><th class="n">Guesses / vault</th><th class="n">Stars / guess</th><th class="n">Vaults opened</th><th class="n">Event stars</th><th class="n">Last reward</th></tr>
+<tr><td>Random guesses</td><td class="n">—</td><td class="n">0.28</td><td class="n">0.2</td><td class="n">~16</td><td class="n">— (1 reward)</td></tr>
+<tr><td>Keeps the greens only, rest random</td><td class="n">5.5</td><td class="n">1.17</td><td class="n">6.2</td><td class="n">~74</td><td class="n">— (2 rewards)</td></tr>
+<tr><td>30% of guesses fit every answer so far</td><td class="n">4.4</td><td class="n">2.63</td><td class="n">12.9</td><td class="n">~174</td><td class="n">day 12 (53%)</td></tr>
+<tr><td>50% fit</td><td class="n">3.9</td><td class="n">3.53</td><td class="n">16.1</td><td class="n">~226</td><td class="n">day 9 (97%)</td></tr>
+<tr><td>70% fit</td><td class="n">3.4</td><td class="n">4.31</td><td class="n">18.5</td><td class="n">~283</td><td class="n">day 8</td></tr>
+<tr><td>All fit</td><td class="n">3.0</td><td class="n">5.38</td><td class="n">21.7</td><td class="n">~354</td><td class="n">day 6</td></tr>
+</table></div>
+<div class="box"><table>
+<tr><th>Player (50% fit)</th><th class="n">Guesses in 12 days</th><th class="n">Stars</th><th class="n">Rewards</th></tr>
+<tr><td>2 levels a day</td><td class="n">29</td><td class="n">~100</td><td class="n">3/5</td></tr>
+<tr><td>3 levels a day</td><td class="n">41</td><td class="n">~142</td><td class="n">4/5</td></tr>
+<tr><td>10 levels a day</td><td class="n">125</td><td class="n">~446</td><td class="n">5/5</td></tr>
+</table></div>
+<p class="small">First reward (first vault): a 50%-fit player opens it within the 5 gift guesses 88% of the time, within 6 95%, within 7 98.5%.</p>
+<p class="small">Simulation: 600 events per player type with the game's payout (<code>sim_kasa_gdd.py</code>); a bot also played the prototype for 12 days (no JS errors) and the new-row behaviour was tried over 30 guesses. Ad guesses are not counted (+2 a day). Limit: the share of a real person's guesses that "fit every answer" is unknown; it is the least certain part of the steps.</p>
+<p class="small"><strong>Skill gap:</strong> very large. A player who only uses greens gets 2 of 5 rewards; a player whose guesses all fit gets the last one on day 6. See "Open decisions".</p>
+</section>
+
+<section>
+<h2>7. Ads</h2>
+<ul>
+<li>Twice a day, "watch an ad, +1 guess". Progress is never sold, only sped up.</li>
+<li>Guesses are not sold for coins or real money.</li>
+</ul>
+</section>
+
+<section>
+<h2>8. Screen and feel</h2>
+<ul>
+<li><strong>Screen (top to bottom):</strong> title, coins and days left → stars and the 5-reward bar → vault door, "Vault N", guesses left and the current prize → guess rows → 6 symbol keys, "Delete" and "Try" → guess counter, "Level 231 · win · +1 guess" button, ad button.</li>
+<li><strong>First open:</strong> one screen: a coloured example row at the top, three steps below (Win a level +1 guess → Pick 4 symbols, try → Find the code, open the vault), the line "Green right place · yellow elsewhere · grey not in it. Miss and a new row opens below; up to 8." and a grand prize preview.</li>
+<li><strong>A try:</strong> the vault dial spins, the slots flip in turn and take their colour; each colour has its own note (green high, grey low) and haptic. After the first guess a one-line reminder explains the colours.</li>
+<li><strong>New row:</strong> on a miss the next row slides in underneath; empty rows are never shown in advance.</li>
+<li><strong>Vault opens:</strong> the winning row jumps, the door swings open in 3D, a gift, coins and stars burst out; "Kasa açıldı!" (Vault open!, "Dâhice!" / Genius! on guess 1-2), confetti, a "guess 3 · +16 stars" label.</li>
+<li><strong>Not opened:</strong> the code shows in a dark box, "This vault stayed shut. Consolation: +2 stars", a new vault.</li>
+<li><strong>Hand hint:</strong> if the player does nothing for a few seconds, the hand taps the next symbol of a code that fits every answer so far; with 4 slots filled it points at "Try". With no guesses it points at the "Level" button.</li>
+<li><strong>Event end:</strong> a summary window (stars, rewards, vaults opened, fastest opening). Unused guesses are cleared; in the last 24 hours the home screen shows "use your guesses".</li>
+</ul>
+</section>
+
+<section>
+<h2>9. Art and audio</h2>
+<ul>
+<li><strong>Symbols (existing):</strong> coin, star <code>Art/Sprites/icon_star</code>, Coffee <code>Art/UI/OfferCards/ProgressionBundle/Progression_Icon_Coffee</code>, Care Pod <code>…/Progression_Icon_Care_Pod</code>, Quick Wash <code>…/Progression_Icon_Quick_Wash</code>, gift <code>Resources/MiniGameGift/Gift_Closed</code>.</li>
+<li><strong>Grand prize frame:</strong> the prototype uses <code>ProfileFrames/HotelGrandLights/Frame_HotelGrandLights</code>; Fashion Workshop uses the same frame, so a separate one should be picked.</li>
+<li><strong>New art</strong> (CSS in the prototype): vault door and dial, door-opening animation, event icon.</li>
+<li><strong>Audio:</strong> symbol placed (rising tick), dial spin, a note per colour, vault-open arpeggio and door creak, reward chime. Haptics: strong on green, light on grey; triple when a vault opens.</li>
+</ul>
+</section>
+
+<section>
+<h2>10. Analytics</h2>
+<ul>
+<li>Guesses earned (level / ad) and spent; guesses left unused at event end.</li>
+<li>Guesses per vault and the share of vaults not opened.</li>
+<li>Every guess: does it fit all earlier answers (a real player's "fit" rate; retune the steps with it), did it reuse a symbol already known to be grey.</li>
+<li>How often the hand hint showed and whether the shown symbol was used.</li>
+<li>Which guess opened the first vault; how far players get on the bar; coins from vaults.</li>
+<li>New levels per day and D1/D3 during the event; event vs no-event groups (A/B).</li>
+</ul>
+</section>
+
+<section>
+<h2>Decisions</h2>
+<ol>
+<li>Wordle with pictures: 4 different symbols out of 6; green, yellow, grey; keys remember colours.</li>
+<li>One row at first; every miss opens a new row underneath, up to 8.</li>
+<li>Guesses only from new levels cleared from where the player is: 1 per level; 5 gift guesses at event start; twice a day +1 for an ad.</li>
+<li>Vault payout 6 + 2 × (8 − guesses) stars and 10 coins; not opened: 2 stars and a new vault.</li>
+<li>5 steps: 6 / 40 / 85 / 130 / 170 stars; step 1 is the first vault. Grand prize: permanent frame + 200 coins.</li>
+<li>12 days; unused guesses are cleared at event end.</li>
+</ol>
+<h2>Open decisions</h2>
+<ol>
+<li><strong>Very large skill gap:</strong> a player who only uses greens stops at 2 rewards. Options: easier first vaults (e.g. a 3-symbol code out of 5, then 4 out of 6), show one slot's answer after the 5th miss, or a hint for an ad. <span class="tag x">open</span></li>
+<li><strong>Steps:</strong> retune once real guesses per vault are measured (4-guess assumption). <span class="tag x">open</span></li>
+<li><strong>Frame:</strong> it shares Fashion Workshop's frame; pick a vault-specific one. <span class="tag x">open</span></li>
+<li><strong>Unlock level and calendar:</strong> Foam Chain unlocks at level 15; Vault Code too? Which events run at the same time? <span class="tag x">open</span></li>
+</ol>
+</section>
+</div>
+</body>
+</html>

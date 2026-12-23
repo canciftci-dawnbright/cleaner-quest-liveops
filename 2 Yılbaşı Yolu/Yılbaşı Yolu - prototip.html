@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Yılbaşı Yolu</title>
+<style>
+:root{--panel:#fffaf3;--fg:#2b1d14;--muted:#7a6656;--gold:#f0b53a;--red:#d23b36;--red2:#a3231f;--green:#2f8a5f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:#081a16;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden;user-select:none}
+.app{max-width:480px;height:100%;margin:0 auto;display:flex;flex-direction:column;position:relative;z-index:2}
+/* header */
+.top{padding:10px 14px 4px}
+.title{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.title h1{margin:0;font-size:18px;letter-spacing:.3px}
+.chip{background:#ffffff1a;border:1px solid #ffffff26;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800}
+.barwrap{background:linear-gradient(#173a31,#10302a);border:1px solid #ffffff1f;border-radius:16px;padding:10px 12px 22px;box-shadow:inset 0 2px 6px #0006}
+.goal{display:flex;justify-content:space-between;font-size:12px;font-weight:800;margin-bottom:7px;color:#e9f3ef}
+.goal b{color:var(--gold)}
+.bar{position:relative;height:14px;background:#00000055;border-radius:10px;box-shadow:inset 0 1px 3px #000a}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#e0483e,#f0b53a);border-radius:10px;transition:width .5s;box-shadow:0 0 10px #f0b53a88}
+.ms{position:absolute;top:50%;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;background:radial-gradient(#fffdf7,#efe2cf);display:grid;place-items:center;font-size:14px;border:2px solid #ffffff55;box-shadow:0 2px 5px #0007}
+.ms.got{border-color:var(--gold);background:radial-gradient(#fff6d8,#f6d68a)}
+.ms.next{animation:glow 1.2s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 0 0 4px #f0b53a66,0 2px 5px #0007}}
+.ms span{position:absolute;top:30px;font-size:9px;color:#cfe3da;white-space:nowrap;font-weight:700}
+/* board */
+.map{flex:1;min-height:0;padding:6px 8px 0}
+svg{width:100%;height:100%;display:block;overflow:visible}
+.pulse{animation:pulse .6s ease-out;transform-box:fill-box;transform-origin:center}
+@keyframes pulse{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
+/* controls */
+.bottom{padding:8px 14px 12px}
+.row{display:flex;gap:8px;align-items:stretch}
+.roll{flex:1;border:0;border-radius:18px;padding:13px 10px;background:linear-gradient(#e5514a,var(--red2));color:#fff;font-weight:900;font-size:19px;cursor:pointer;box-shadow:inset 0 -6px 0 #0003,0 6px 14px #0007;touch-action:manipulation;display:flex;align-items:center;justify-content:center;gap:8px}
+.roll small{display:block;font-size:11px;font-weight:700;opacity:.85}
+.roll:disabled{filter:grayscale(.6);opacity:.55}
+.mult{width:78px;border:0;border-radius:18px;background:linear-gradient(#ffe7a6,#f0b53a);color:#4a2c00;font-weight:900;font-size:22px;cursor:pointer;box-shadow:inset 0 -5px 0 #0002,0 6px 14px #0007;touch-action:manipulation;line-height:1}
+.mult small{display:block;font-size:10px;font-weight:800;margin-top:2px}
+.sim{display:flex;gap:6px;margin-top:8px}
+.sim button{flex:1;border:1px solid #ffffff2a;background:#ffffff12;color:#fff;border-radius:12px;padding:7px 4px;font-size:12px;font-weight:800;cursor:pointer;touch-action:manipulation}
+.sim button b{display:block;font-size:16px}
+.simlbl{font-size:10px;color:#9fc0b3;text-align:center;margin-top:6px}
+.fly{position:fixed;left:50%;top:40%;transform:translateX(-50%);font-size:28px;font-weight:900;color:#ffe08a;pointer-events:none;animation:up 1s ease-out forwards;z-index:6;text-shadow:0 2px 8px #000;white-space:nowrap}
+@keyframes up{to{transform:translate(-50%,-70px);opacity:0}}
+.modal{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px;z-index:9;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.modal .card{background:linear-gradient(#fffdf8,#f7ecdc);color:var(--fg);border-radius:22px;padding:22px;max-width:320px;width:100%;text-align:center;box-shadow:0 20px 50px #000a;animation:popin .3s cubic-bezier(.2,1.4,.5,1)}
+@keyframes popin{from{transform:scale(.7)}}
+.modal .big{font-size:58px;filter:drop-shadow(0 6px 6px #0003)}
+.modal h3{margin:6px 0}
+.modal .roll{width:100%;margin-top:6px}
+.snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+.snow b{position:absolute;top:-10px;color:#fff;opacity:.45;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(105vh)}}
+</style>
+</head>
+<body>
+<div class="snow" id="snow"></div>
+<div class="app">
+<div class="top">
+<div class="title"><h1>🎄 Yılbaşı Yolu</h1><span class="chip">Tur <span id="lapTxt">1</span></span></div>
+<div class="barwrap">
+<div class="goal"><span>⭐ Etkinlik puanı</span><span><b id="pts">0</b> / <span id="max"></span></span></div>
+<div class="bar" id="bar"><i id="fill"></i></div>
+</div>
+</div>
+<div class="map">
+<svg id="svg" viewBox="0 0 360 410" preserveAspectRatio="xMidYMid meet">
+<defs>
+<radialGradient id="bg" cx="50%" cy="45%" r="65%"><stop offset="0" stop-color="#2f7863"/><stop offset=".7" stop-color="#15453a"/><stop offset="1" stop-color="#0c2a23"/></radialGradient>
+<linearGradient id="tileG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf8"/><stop offset="1" stop-color="#efe1cc"/></linearGradient>
+<linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe6e3"/><stop offset="1" stop-color="#f6b9b1"/></linearGradient>
+<linearGradient id="iceG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2f8ff"/><stop offset="1" stop-color="#c9dcef"/></linearGradient>
+<linearGradient id="goldG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4cf"/><stop offset="1" stop-color="#f2c95c"/></linearGradient>
+<radialGradient id="venG" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#efe1cc"/></radialGradient>
+<filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="1.6" flood-color="#000" flood-opacity=".45"/></filter>
+<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter>
+</defs>
+<rect width="360" height="410" rx="24" fill="url(#bg)"/>
+<g id="deco"></g>
+<path id="roadEdge" fill="none" stroke="#7d6247" stroke-width="38" stroke-linejoin="round" opacity=".55"/>
+<path id="road" fill="none" stroke="#e8dbc4" stroke-width="32" stroke-linejoin="round"/>
+<g id="tiles"></g>
+<g id="center"></g>
+<g id="van"><ellipse cx="0" cy="13" rx="13" ry="4" fill="#000" opacity=".35"/><text font-size="28" text-anchor="middle" dominant-baseline="central">🚚</text></g>
+</svg>
+</div>
+<div class="bottom">
+<div class="row">
+<button class="roll" id="roll"><span>🎲 Zar at</span><small id="dc"></small></button>
+<button class="mult" id="mult">×1<small>çarpan</small></button>
+</div>
+<div class="sim">
+<button data-f="1"><b>😐</b>1 yüz · +3 🎲</button>
+<button data-f="2"><b>🙂🙂</b>2 yüz · +5 🎲</button>
+<button data-f="3"><b>😄😄😄</b>3 yüz · +10 🎲</button>
+</div>
+<div class="simlbl">Prototip: butonlar bölümü kaç mutlu yüzle geçtiğini taklit eder.</div>
+</div>
+</div>
+<div id="modalHost"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const NS='http://www.w3.org/2000/svg';
+const N=9,PER=5,TOTAL=N*PER; // 9 sides × 5 = 45 tiles
+const CX=180,CY=210,RX=150,RY=176;
+const V=Array.from({length:N},(_,i)=>{const a=Math.PI/2+i*2*Math.PI/N;return [CX+RX*Math.cos(a),CY+RY*Math.sin(a)]});
+const dPath='M'+V.map(p=>p.map(x=>x.toFixed(1)).join(' ')).join(' L ')+' Z';
+['road','roadEdge'].forEach(id=>$(id).setAttribute('d',dPath));
+const road=$('road'),LEN=road.getTotalLength();
+
+const FACE_DICE={1:3,2:5,3:10};          // dice per level by happy faces
+const MULTS=[1,5,10,25,50,100];          // spend N dice for N× points
+const BASE=10;                           // shown points = value × BASE
+// Balance: tile values are kept close together (max/min = 5) so a big multiplier is exciting but never skips half the bar.
+const PV={p5:10,p10:15,p15:20,gift:30,lap:50};
+// Tip jar on each venue: starts at POT0, grows by POT_STEP every time the van drives past without stopping.
+// Landing on the venue empties the jar into the event bar (× the roll multiplier). No new art: just a number badge.
+const POT0=20,POT_STEP=10;
+const VENUES={0:{e:'🧺',n:'Çamaşırhane',start:1},10:{e:'🏘️',n:'Mahalle'},15:{e:'🏥',n:'Klinik'},25:{e:'🏨',n:'Otel'},30:{e:'🍽️',n:'Restoran'},40:{e:'👔',n:'Kuru Temizleme'}};
+const FILL=['p5','card','p10','gift','p5','storm','p10','p15','card','p5','sleigh','p10','gift','card','p5','p15','storm','p10','card','p5','gift','p10','p5','card','p15','p10','p5','card','p10','p5'];
+const T=[];let f=0;for(let i=0;i<TOTAL;i++)T.push(VENUES[i]?{type:'venue',...VENUES[i],pot:POT0}:{type:FILL[f++%FILL.length]});
+const ICON={p5:'⭐',p10:'⭐',p15:'🌟',card:'🎴',gift:'🎁',storm:'🌨️',sleigh:'🛷'};
+const FILLG={p5:'url(#tileG)',p10:'url(#tileG)',p15:'url(#goldG)',gift:'url(#goldG)',card:'url(#cardG)',storm:'url(#iceG)',sleigh:'url(#iceG)'};
+// Pacing (Monte Carlo of these rules): ~255 points per die incl. bonus dice.
+// A level gives 3/5/10 dice by happy faces; ~85% of first clears are 3 faces, so ~9 dice per level.
+// Target: a player doing 5 levels a day (~46 dice) finishes on ~day 12 of 14 (~550 dice ≈ 140.000).
+// Early steps land on day 1; the gaps widen towards the end.
+const MS=[
+ {at:2500,e:'💰',r:'200 coin'},{at:7000,e:'☕',r:'1 Kahve'},{at:14000,e:'❤️',r:'15 dk sınırsız can'},{at:25000,e:'💰',r:'300 coin'},
+ {at:40000,e:'🧴',r:'1 Care Pod'},{at:60000,e:'❤️',r:'30 dk sınırsız can'},{at:100000,e:'⚡',r:'Quick Wash + 300 coin'},{at:140000,e:'🎄',r:'Noel dekoru + 1.000 coin'}];
+const CARDS=[
+ {e:'🎅',t:'Noel Baba el salladı',d:'+400 puan',fx:()=>addPts(40)},
+ {e:'🧝',t:'Elfler yardıma geldi',d:'3 kare ileri',fx:()=>move(3)},
+ {e:'☕',t:'Sıcak çikolata molası',d:'+2 zar',fx:()=>{dice+=2;hud()}},
+ {e:'⛄',t:'Kar topu savaşı',d:'2 kare geri',fx:()=>move(-2)},
+ {e:'🍪',t:'Komşular kurabiye getirdi',d:'+300 puan',fx:()=>addPts(30)},
+ {e:'🛷',t:'Kızak yokuşu',d:'Sıradaki mahalleye git',fx:()=>{let s=1;while(T[(pos+s)%TOTAL].type!=='venue')s++;return move(s)}},
+];
+let pos=0,lap=0,dice=10,pts=0,claimed=0,busy=false,mi=0;
+const mult=()=>MULTS[mi];
+const tileXY=i=>{const q=road.getPointAtLength(i/TOTAL*LEN);return [q.x,q.y]};
+function el(tag,a,p,txt){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;p.appendChild(e);return e}
+
+function drawDeco(){
+  const g=$('deco');
+  // soft snow mounds and trees inside and around the loop
+  [[180,300,70,16],[120,250,40,10],[245,255,44,11]].forEach(([x,y,rx,ry])=>el('ellipse',{cx:x,cy:y,rx,ry,fill:'#ffffff',opacity:.10},g));
+  [[22,60,'🎄',18],[338,60,'🎄',18],[20,380,'⛄',18],[340,380,'🎄',18],[180,22,'⭐',14],[28,215,'🎄',14],[332,215,'🎄',14]].forEach(([x,y,e,s])=>el('text',{x,y,'text-anchor':'middle','dominant-baseline':'central','font-size':s},g,e));
+}
+function drawCenter(){
+  const g=$('center');g.innerHTML='';
+  el('circle',{cx:180,cy:190,r:52,fill:'#ffffff',opacity:.06},g);
+  // die with pips
+  const d=el('g',{id:'die',transform:'translate(180 182)'},g);
+  el('rect',{x:-26,y:-26,width:52,height:52,rx:12,fill:'url(#venG)',stroke:'#c9b59a','stroke-width':2,filter:'url(#sh)'},d);
+  el('g',{id:'pips'},d);
+  el('text',{id:'msg',x:180,y:236,'text-anchor':'middle','font-size':12,'font-weight':800,fill:'#ffe9a8'},g,'Zar at, kumbaraları topla');
+  el('text',{id:'msg2',x:180,y:252,'text-anchor':'middle','font-size':10.5,fill:'#cfe3da'},g,'Geçtikçe kumbara büyür');
+  setPips(5);
+}
+const PIP={1:[[0,0]],2:[[-9,-9],[9,9]],3:[[-10,-10],[0,0],[10,10]],4:[[-9,-9],[9,-9],[-9,9],[9,9]],5:[[-10,-10],[10,-10],[0,0],[-10,10],[10,10]],6:[[-9,-11],[9,-11],[-9,0],[9,0],[-9,11],[9,11]]};
+function setPips(n){const g=$('pips');g.innerHTML='';PIP[n].forEach(([x,y])=>el('circle',{cx:x,cy:y,r:4.6,fill:n===1?'#d23b36':'#3a2a1c'},g))}
+
+function drawTiles(hit){
+  const g=$('tiles');g.innerHTML='';const late=document.createElementNS(NS,'g');
+  T.forEach((t,i)=>{const [x,y]=tileXY(i);const grp=el('g',{transform:`translate(${x} ${y})`},g);const inner=el('g',{class:i===hit?'pulse':''},grp);
+    if(t.type==='venue'){
+      const hotPot=!t.start&&t.pot>=60;
+      if(hotPot)el('circle',{r:24,fill:'#f0b53a',opacity:.45,filter:'url(#glow)'},inner);
+      el('circle',{r:18,fill:'url(#venG)',stroke:hotPot?'#f0b53a':'#ffffffaa','stroke-width':3.5,filter:'url(#sh)'},inner);
+      el('text',{y:1,'text-anchor':'middle','dominant-baseline':'central','font-size':18},inner,t.e);
+      if(!t.start){const v=(t.pot*BASE).toLocaleString('tr-TR'),bw=v.length*5.6+20;const ox0=(x-CX)/RX,oy0=(y-CY)/RY;const b=el('g',{transform:`translate(${x-ox0*48} ${y-oy0*38+18})`},late);
+        el('rect',{x:-bw/2,y:-8,width:bw,height:15,rx:7.5,fill:hotPot?'#f0b53a':'#2b1d14',stroke:'#fff','stroke-width':1.2},b);
+        el('text',{y:0.5,'text-anchor':'middle','dominant-baseline':'central','font-size':9,'font-weight':900,fill:hotPot?'#3a2400':'#ffe9a8'},b,'💰'+v);}
+      const ox=(x-CX)/RX,oy=(y-CY)/RY;
+      const lab=el('g',{transform:`translate(${-ox*48} ${-oy*38+3})`},grp);
+      const txt=t.n;const w=txt.length*5.3+12;
+      el('rect',{x:-w/2,y:-9,width:w,height:14,rx:7,fill:'#00000055'},lab);
+      el('text',{y:1.5,'text-anchor':'middle','font-size':9,'font-weight':800,fill:'#fff'},lab,txt);
+    }else{
+      el('rect',{x:-9,y:-9,width:18,height:18,rx:6,fill:FILLG[t.type],stroke:'#00000026',filter:'url(#sh)'},inner);
+      el('text',{y:1,'text-anchor':'middle','dominant-baseline':'central','font-size':t.type==='p5'?8:10.5},inner,ICON[t.type]);
+    }});
+  g.appendChild(late);
+}
+function placeVan(){const [x,y]=tileXY(pos);$('van').setAttribute('transform',`translate(${x} ${y-22})`)}
+function hud(){
+  $('lapTxt').textContent=lap+1;$('pts').textContent=pts.toLocaleString('tr-TR');
+  const max=MS[MS.length-1].at;$('max').textContent=max.toLocaleString('tr-TR');
+  // milestones are evenly spaced; the fill interpolates between them
+  const posOf=i=>(i+1)/MS.length*100;
+  let w=0;for(let i=0;i<MS.length;i++){const lo=i?MS[i-1].at:0,hi=MS[i].at;if(pts>=hi){w=posOf(i);continue}w=(i?posOf(i-1):0)+(posOf(i)-(i?posOf(i-1):0))*Math.max(0,(pts-lo)/(hi-lo));break}
+  $('fill').style.width=Math.min(100,w)+'%';
+  const b=$('bar');b.querySelectorAll('.ms').forEach(x=>x.remove());
+  MS.forEach((m,i)=>{const d=document.createElement('div');d.className='ms'+(i<claimed?' got':'')+(i===claimed?' next':'');d.style.left=`calc(${posOf(i)}% - ${i===MS.length-1?14:0}px)`;d.innerHTML=`${i<claimed?'✓':m.e}<span>${m.at.toLocaleString('tr-TR')}</span>`;b.appendChild(d)});
+  const canUse=m=>m===1||dice>=m*2;
+  while(mi>0&&!canUse(MULTS[mi]))mi--;
+  $('mult').innerHTML=`×${mult()}<small>çarpan</small>`;
+  $('dc').textContent=`${dice} zar${mult()>1?` · ${mult()} harcar`:''}`;
+  $('roll').disabled=busy||dice<mult();$('mult').disabled=busy;
+}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function float(t){const d=document.createElement('div');d.className='fly';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),1000)}
+function say(a,b=''){$('msg').textContent=a;$('msg2').textContent=b}
+function modal(big,title,txt,btn='Tamam'){return new Promise(res=>{$('modalHost').innerHTML=`<div class="modal"><div class="card"><div class="big">${big}</div><h3>${title}</h3><p style="font-size:17px;font-weight:700;margin:6px 0 10px">${txt}</p><button class="roll" id="ok">${btn}</button></div></div>`;$('ok').onclick=()=>{$('modalHost').innerHTML='';res()}})}
+let rollMult=1;
+async function addPts(n){const g=n*BASE*rollMult;pts+=g;float(`⭐ +${g}${rollMult>1?`  (×${rollMult})`:''}`);hud();
+  while(claimed<MS.length&&pts>=MS[claimed].at){const m=MS[claimed];claimed++;hud();await modal(m.e,'Ödül açıldı!',m.r,'Topla')}}
+async function move(steps){
+  const dir=Math.sign(steps);
+  for(let s=0;s<Math.abs(steps);s++){pos=(pos+dir+TOTAL)%TOTAL;placeVan();await wait(130);
+    if(s<Math.abs(steps)-1&&T[pos].type==='venue'&&!T[pos].start){T[pos].pot+=POT_STEP;drawTiles()}
+    if(dir>0&&pos===0){lap++;say('Tur tamam!','Başlangıçtan geçtin');await addPts(PV.lap);hud()}}
+  drawTiles(pos);await land();
+}
+async function land(){
+  const t=T[pos];
+  if(t.type==='venue'){
+    if(t.start){say('Çamaşırhane','Yeni tura hoş geldin');return}
+    const got=t.pot;t.pot=POT0;drawTiles(pos);say(`${t.n} kumbarası!`,'Kumbara yeniden doluyor');await addPts(got)
+    return}
+  if(t.type[0]==='p'){say('Puan karesi');await addPts(PV[t.type]);return}
+  if(t.type==='gift'){say('Hediye kutusu');await addPts(PV.gift);return}
+  if(t.type==='storm'){say('Kar fırtınası!','2 kare geri');await wait(250);await move(-2);return}
+  if(t.type==='sleigh'){say('Kızak!','4 kare ileri');await wait(250);await move(4);return}
+  if(t.type==='card'){const c=CARDS[Math.floor(Math.random()*CARDS.length)];await modal(c.e,c.t,c.d);say(c.t,c.d);await c.fx();hud();return}
+}
+$('roll').onclick=async()=>{
+  if(busy||dice<mult())return;busy=true;rollMult=mult();dice-=rollMult;hud();say('','');
+  const die=$('die');
+  for(let i=0;i<9;i++){setPips(1+Math.floor(Math.random()*6));die.setAttribute('transform',`translate(180 182) rotate(${(i%2?1:-1)*12})`);await wait(55)}
+  die.setAttribute('transform','translate(180 182)');
+  const r=1+Math.floor(Math.random()*6);setPips(r);
+  await move(r);busy=false;rollMult=1;hud();
+};
+$('mult').onclick=()=>{if(busy)return;let n=(mi+1)%MULTS.length;while(n>0&&!(dice>=MULTS[n]*2))n=(n+1)%MULTS.length;mi=n;hud()};
+document.querySelectorAll('.sim button').forEach(b=>b.onclick=()=>{const k=+b.dataset.f,n=FACE_DICE[k];dice+=n;float(`${'😊'.repeat(k)}  +${n} 🎲`);hud()});
+for(let i=0;i<30;i++){const b=document.createElement('b');b.textContent='❄';b.style.left=Math.random()*100+'%';b.style.fontSize=(8+Math.random()*12)+'px';b.style.animationDuration=(6+Math.random()*8)+'s';b.style.animationDelay=(-Math.random()*10)+'s';$('snow').appendChild(b)}
+drawDeco();drawCenter();drawTiles();placeVan();hud();
+</script>
+</body>
+</html>

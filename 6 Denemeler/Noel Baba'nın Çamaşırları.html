@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Noel Baba'nın Çamaşırları</title>
+<style>
+:root{--bg:#0f2a24;--panel:#fffaf3;--fg:#2b1d14;--muted:#7a6656;--line:#ecdccb;--red:#c8322f;--green:#2f7d4f;--gold:#e3a72a;--snow:#ffffff;--soft:#f6ece0}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:radial-gradient(circle at 50% 0,#1d4d40,#0b1f1a 70%);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:15px;min-height:100vh}
+.wrap{max-width:720px;margin:0 auto;padding:14px 16px 40px;position:relative;z-index:1}
+h1{color:#fff;font-size:22px;margin:4px 0 2px;text-align:center}
+.sub{color:#cfe3da;text-align:center;font-size:13px;margin:0 0 12px}
+.card{background:var(--panel);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.small{font-size:12px;color:var(--muted)}
+/* progress */
+.prog{position:relative;height:18px;background:var(--soft);border-radius:10px;margin:22px 8px 30px}
+.prog i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,var(--red),var(--gold));border-radius:10px;transition:width .5s}
+.ms{position:absolute;top:50%;transform:translate(-50%,-50%);width:34px;height:34px;border-radius:50%;background:#fff;border:3px solid var(--line);display:grid;place-items:center;font-size:16px}
+.ms.got{border-color:var(--gold);background:#fff4d6}
+.ms span{position:absolute;top:36px;font-size:11px;color:var(--muted);white-space:nowrap}
+.top{display:flex;justify-content:space-between;align-items:center}
+.gifts{font-weight:800;font-size:18px}
+/* customer */
+.cust{display:flex;align-items:center;gap:12px}
+.cust .face{font-size:42px}
+.pat{flex:1;height:8px;background:var(--soft);border-radius:6px;overflow:hidden}
+.pat i{display:block;height:100%;background:var(--green);transition:width .25s linear}
+.rules{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.rules span{background:var(--soft);border-radius:999px;padding:4px 10px;font-size:12px}
+/* items */
+.basket,.drum{display:flex;gap:8px;flex-wrap:wrap;min-height:78px;align-items:flex-start}
+.item{width:78px;border-radius:12px;border:2px solid var(--line);background:#fff;padding:6px 4px;text-align:center;cursor:pointer;position:relative;user-select:none}
+.item .e{font-size:28px;line-height:1.1}
+.item .n{font-size:11px;line-height:1.1;display:block;margin-top:2px}
+.item .tags{display:flex;gap:3px;justify-content:center;margin-top:4px}
+.dot{width:12px;height:12px;border-radius:50%;border:1px solid #0002}
+.wool{font-size:10px;background:#efe3ff;border-radius:6px;padding:0 4px}
+.item.sel{border-color:var(--gold);box-shadow:0 0 0 3px #e3a72a66;transform:translateY(-2px)}
+.item.ok::after,.item.bad::after{position:absolute;top:-8px;right:-8px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:13px;color:#fff}
+.item.ok::after{content:'🎁';background:var(--green)}
+.item.bad::after{content:'✕';background:var(--red)}
+.item.pink{background:#ffd6e6}
+.item.shrunk .e{transform:scale(.6)}
+.machines{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mach{border:2px dashed var(--line);border-radius:14px;padding:8px;cursor:pointer;background:#fff}
+.mach.target{border-color:var(--gold);border-style:solid}
+.mhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-weight:800}
+.temp{border:0;border-radius:999px;padding:5px 10px;font-weight:800;cursor:pointer;color:#fff}
+.temp.hot{background:var(--red)}.temp.cold{background:#2f6fb5}
+.drum{min-height:96px}
+.btn{display:block;width:100%;padding:14px;border:0;border-radius:14px;background:var(--red);color:#fff;font-weight:800;font-size:17px;cursor:pointer;margin-top:12px}
+.btn.green{background:var(--green)}
+.btn:disabled{opacity:.45;cursor:default}
+.res{font-size:13px;margin-top:8px;min-height:18px}
+/* shop */
+.shop{position:relative;height:150px;border-radius:14px;background:linear-gradient(#fbe9d6,#f3d5b5);overflow:hidden;display:flex;align-items:flex-end;justify-content:center;gap:16px;padding-bottom:12px;font-size:40px}
+.shop .deco{display:none}
+.shop.xmas .deco{display:inline}
+.shop .lights{position:absolute;top:6px;left:0;right:0;text-align:center;font-size:18px;letter-spacing:4px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+.modal .card{max-width:340px;width:100%;text-align:center}
+.modal .big{font-size:56px}
+.snow{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.snow b{position:absolute;top:-10px;color:#fff;opacity:.7;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(105vh)}}
+</style>
+</head>
+<body>
+<div class="snow" id="snow"></div>
+<div class="wrap">
+<h1>🎅 Noel Baba'nın Çamaşırları</h1>
+<p class="sub">Noel kıyafetlerini doğru yıka, hediye topla, yılbaşına kadar Noel Baba'nın kostümünü teslim et.</p>
+
+<div class="card">
+<div class="top"><b>Etkinlik</b><span class="gifts">🎁 <span id="gifts">0</span></span></div>
+<div class="prog" id="prog"><i id="bar"></i></div>
+</div>
+
+<div class="card">
+<div class="cust">
+<div class="face" id="face">🧝</div>
+<div style="flex:1">
+<b id="custName">Elf Pino</b> <span class="small" id="custNo"></span>
+<div class="pat" style="margin-top:6px"><i id="pat"></i></div>
+</div>
+</div>
+<div class="rules">
+<span>🔴🟢 renkli, ⚪ beyazı boyar</span><span>🧶 yün sıcakta çeker</span><span>⚪ beyaz pamuk sıcakta ✨ +1</span>
+</div>
+</div>
+
+<div class="card">
+<div class="small" style="margin-bottom:6px">Sepet: bir kıyafete, sonra bir makineye dokun.</div>
+<div class="basket" id="basket"></div>
+</div>
+
+<div class="machines">
+<div class="mach" data-m="0"><div class="mhead">Makine 1 <button class="temp cold" data-t="0">❄️ Soğuk</button></div><div class="drum" id="d0"></div></div>
+<div class="mach" data-m="1"><div class="mhead">Makine 2 <button class="temp hot" data-t="1">🔥 Sıcak</button></div><div class="drum" id="d1"></div></div>
+</div>
+<button class="btn" id="wash" disabled>🧼 Yıka</button>
+<div class="res" id="res" style="color:#fff"></div>
+
+<div class="card" style="margin-top:12px">
+<b>Dükkânın</b>
+<div class="shop" id="shop">
+<div class="lights deco">💡🔴💡🟢💡🔴💡🟢💡🔴💡</div>
+<span>🧺</span><span>🫧</span><span class="deco">🎄</span><span>👷</span><span class="deco">⛄</span><span class="deco">🎁</span>
+</div>
+<div class="small" style="margin-top:6px">Büyük ödül: Noel dekoru dükkânına gelir.</div>
+</div>
+</div>
+<div id="modalHost"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+// color: r red, g green, w white; wool true/false
+const ITEMS=[
+ {e:'🧥',n:'Noel ceketi',c:'r',w:false},
+ {e:'🧣',n:'Kırmızı atkı',c:'r',w:true},
+ {e:'🧦',n:'Şömine çorabı',c:'r',w:false},
+ {e:'🧶',n:'Elf kazağı',c:'g',w:true},
+ {e:'👕',n:'Elf tişörtü',c:'g',w:false},
+ {e:'🎅',n:'Kürk şapka',c:'w',w:false},
+ {e:'🧤',n:'Beyaz eldiven',c:'w',w:false},
+ {e:'⛄',n:'Kar kazağı',c:'w',w:true},
+];
+const COL={r:'#c8322f',g:'#2f7d4f',w:'#ffffff'};
+const CUST=[['🧝','Elf Pino'],['🧚','Elf Lila'],['🦌','Ren geyiği Fındık'],['🤶','Noel Anne'],['🎅','Noel Baba']];
+const MS=[{at:5,r:'200 💰',e:'💰'},{at:12,r:'1 Kahve',e:'☕'},{at:20,r:'15 dk sınırsız can',e:'❤️'},{at:30,r:'500 💰',e:'💰'},{at:42,r:'Care Pod + Quick Wash',e:'🧴'},{at:56,r:'Noel dekoru + 1.000 💰',e:'🎄'}];
+const PATIENCE=30; // seconds per customer
+let gifts=0,claimed=0,custN=0,basket=[],drums=[[],[]],hot=[false,true],sel=null,phase='load',tLeft=PATIENCE,timer=null;
+
+function itemEl(it,where,idx){
+  const d=document.createElement('div');d.className='item'+(sel&&sel.where===where&&sel.idx===idx?' sel':'')+(it.res?' '+it.res:'')+(it.pink?' pink':'')+(it.shrunk?' shrunk':'');
+  d.innerHTML=`<div class="e">${it.e}</div><span class="n">${it.n}</span><div class="tags"><span class="dot" style="background:${COL[it.c]}"></span>${it.w?'<span class="wool">yün</span>':''}</div>`;
+  d.onclick=e=>{e.stopPropagation(); if(phase!=='load')return;
+    if(where==='b'){sel=(sel&&sel.where==='b'&&sel.idx===idx)?null:{where,idx};}
+    else {basket.push(drums[where].splice(idx,1)[0]);sel=null;}
+    draw();};
+  return d;
+}
+function draw(){
+  $('basket').innerHTML='';basket.forEach((it,i)=>$('basket').appendChild(itemEl(it,'b',i)));
+  [0,1].forEach(m=>{const d=$('d'+m);d.innerHTML='';drums[m].forEach((it,i)=>d.appendChild(itemEl(it,m,i)));
+    const b=document.querySelector(`.temp[data-t="${m}"]`);b.className='temp '+(hot[m]?'hot':'cold');b.textContent=hot[m]?'🔥 Sıcak':'❄️ Soğuk';
+    document.querySelector(`.mach[data-m="${m}"]`).classList.toggle('target',!!sel);});
+  $('wash').disabled=!(phase==='load'&&basket.length===0)&&phase!=='done';
+  $('wash').textContent=phase==='done'?'📦 Teslim et, sıradaki müşteri':'🧼 Yıka';
+  $('wash').className='btn'+(phase==='done'?' green':'');
+  $('gifts').textContent=gifts;drawProg();
+}
+function drawProg(){
+  const max=MS[MS.length-1].at,p=$('prog');p.querySelectorAll('.ms').forEach(x=>x.remove());
+  $('bar').style.width=Math.min(100,gifts/max*100)+'%';
+  MS.forEach((m,i)=>{const d=document.createElement('div');d.className='ms'+(i<claimed?' got':'');d.style.left=(m.at/max*100)+'%';d.innerHTML=`${i<claimed?'✓':m.e}<span>${m.at}</span>`;p.appendChild(d)});
+}
+document.querySelectorAll('.mach').forEach(m=>m.onclick=()=>{if(!sel||phase!=='load')return;const k=+m.dataset.m;drums[k].push(basket.splice(sel.idx,1)[0]);sel=null;draw()});
+document.querySelectorAll('.temp').forEach(b=>b.onclick=e=>{e.stopPropagation();if(phase!=='load')return;const k=+b.dataset.t;hot[k]=!hot[k];draw()});
+
+function newCustomer(){
+  custN++;const c=CUST[Math.min(CUST.length-1,Math.floor((custN-1)/2))%CUST.length];
+  $('face').textContent=c[0];$('custName').textContent=c[1];$('custNo').textContent=`· müşteri ${custN}`;
+  const n=Math.min(6,3+Math.floor(custN/3));basket=[];
+  for(let i=0;i<n;i++){basket.push({...ITEMS[Math.floor(Math.random()*ITEMS.length)]});}
+  // make sure every basket has at least one white and one colored item, so sorting matters
+  if(!basket.some(x=>x.c==='w'))basket[0]={...ITEMS[5+Math.floor(Math.random()*3)]};
+  if(!basket.some(x=>x.c!=='w'))basket[1]={...ITEMS[Math.floor(Math.random()*5)]};
+  drums=[[],[]];sel=null;phase='load';$('res').textContent='';
+  tLeft=PATIENCE;clearInterval(timer);timer=setInterval(tick,250);draw();
+}
+function tick(){
+  if(phase!=='load')return;tLeft-=.25;const p=Math.max(0,tLeft/PATIENCE);
+  $('pat').style.width=p*100+'%';$('pat').style.background=p>.5?'#2f7d4f':p>.25?'#e3a72a':'#c8322f';
+  if(tLeft<=0){clearInterval(timer);phase='done';$('res').textContent='⌛ Müşteri beklemekten sıkıldı, hediye yok.';basket=[];drums=[[],[]];draw();}
+}
+$('wash').onclick=()=>{
+  if(phase==='done'){newCustomer();return}
+  clearInterval(timer);let got=0,msgs=new Set();
+  [0,1].forEach(m=>{const dyes=drums[m].some(x=>x.c!=='w');
+    drums[m].forEach(it=>{
+      if(it.c==='w'&&dyes){it.res='bad';it.pink=true;msgs.add('beyaz boyandı');return}
+      if(it.w&&hot[m]){it.res='bad';it.shrunk=true;msgs.add('yün çekti');return}
+      it.res='ok';got++;
+      if(it.c==='w'&&!it.w&&hot[m]){got++;msgs.add('✨ bembeyaz bonus');}
+    })});
+  gifts+=got;phase='done';
+  $('res').textContent=`+${got} 🎁`+(msgs.size?' · '+[...msgs].join(' · '):' · kusursuz!');
+  draw();checkMilestones();
+};
+function checkMilestones(){
+  if(claimed<MS.length&&gifts>=MS[claimed].at){const m=MS[claimed];claimed++;
+    const last=claimed===MS.length;if(last)$('shop').classList.add('xmas');
+    $('modalHost').innerHTML=`<div class="modal"><div class="card"><div class="big">${last?'🎄':'🎁'}</div><h3>${last?'Noel Baba\'nın kostümü teslim edildi!':'Hediye açıldı'}</h3><p>${m.r}</p><button class="btn green" id="ok">Harika</button></div></div>`;
+    $('ok').onclick=()=>{$('modalHost').innerHTML='';drawProg();checkMilestones()};}
+}
+// snow
+for(let i=0;i<40;i++){const b=document.createElement('b');b.textContent='❄';b.style.left=Math.random()*100+'%';b.style.fontSize=(8+Math.random()*12)+'px';b.style.animationDuration=(6+Math.random()*8)+'s';b.style.animationDelay=(-Math.random()*10)+'s';$('snow').appendChild(b)}
+newCustomer();
+</script>
+</body>
+</html>

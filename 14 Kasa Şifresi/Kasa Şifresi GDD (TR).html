@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kasa Şifresi GDD</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column, same visual system as the other event GDDs; wide tables scroll inside their own box. */
+:root{
+  --bg:#f4f6f5; --panel:#ffffff; --fg:#17231f; --muted:#5b6b65; --line:#d8e2de;
+  --accent:#2d7a5a; --ok:#2f8a5f; --warn:#b5631f; --bad:#b23a3a;
+  --display:'Manrope',system-ui,sans-serif; --body:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0e1513;--panel:#15211d;--fg:#e2ece8;--muted:#98aaa3;--line:#25352f;--accent:#6cc79f;--ok:#5cc490;--warn:#e8a25e;--bad:#ec8a8a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1513;--panel:#15211d;--fg:#e2ece8;--muted:#98aaa3;--line:#25352f;--accent:#6cc79f;--ok:#5cc490;--warn:#e8a25e;--bad:#ec8a8a;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.55}
+.wrap{max-width:900px;margin:0 auto;padding-block:28px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:34px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:clamp(26px,5vw,36px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:22px;font-weight:800}
+h3{font-size:16px;font-weight:600}
+p{margin:0;max-width:72ch}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+header,section{display:flex;flex-direction:column;gap:12px}
+ul,ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;max-width:74ch}
+.tag{display:inline-block;font-family:var(--mono);font-size:11px;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:999px;border:1px solid var(--line);color:var(--muted);margin-right:6px;vertical-align:1px;white-space:nowrap}
+.tag.x{color:var(--bad);border-color:var(--bad)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 10px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font-size:12px;color:var(--muted);font-weight:600}
+td.n,th.n{text-align:right;white-space:nowrap}
+.small{font-size:13px;color:var(--muted)}
+code{font-family:var(--mono);font-size:.9em;overflow-wrap:anywhere}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.flow .s{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:4px;min-width:0}.flow .s b{font-family:var(--display);font-size:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<span class="eyebrow">Cleaner Quest · GDD · Etkinlik</span>
+<h1>Kasa Şifresi</h1>
+<p>Kaldığı yerden her yeni bölümü geçen oyuncu <strong>1 deneme</strong> kazanır. Etkinlik ekranında kilitli bir kasa var; şifresi 6 simgeden <strong>4 farklısı</strong>, belli bir sırayla. Oyuncu 4 kutuyu doldurup "Dene"ye basar; her kutu <strong>yeşil</strong> (doğru simge, doğru yer), <strong>sarı</strong> (şifrede var, başka yerde) ya da <strong>gri</strong> (şifrede yok) döner. Bilemezse altta yeni bir satır açılır. Kasa ne kadar az denemede açılırsa o kadar çok yıldız verir.</p>
+<p class="small">Prototip: <code>14 Kasa Şifresi/Kasa Şifresi - prototip.html</code> (tarayıcıda açılır; kaynak <code>ga/liveops-proto/src/kasa.html</code>). Süre: 12 gün. Açılış bölümü: karar bekliyor.</p>
+</header>
+
+<section>
+<h2>1. Tasarım ilkeleri</h2>
+<ul>
+<li><strong>Hak bölümden, karar oyuncudan.</strong> Bölüm deneme kazandırır. Her deneme saf bir çıkarım kararı: renklerden ne öğrendim, şimdi hangi dizilimi denemeliyim?</li>
+<li><strong>Kaldığın yerden.</strong> Deneme sadece ilk kez geçilen yeni bölümlerden gelir; eski bölümlere dönmek gerekmez.</li>
+<li><strong>Bildik kural.</strong> Wordle'ın resimli hali: yeşil, sarı, gri. Alttaki simge tuşları da gördükleri en iyi rengi hatırlar (Wordle klavyesi gibi).</li>
+<li><strong>Ekran kendini açar.</strong> Başta sadece bir satır var; her yanlış tahminde altta bir satır daha açılır (en fazla 8). Oyuncu boş 8 satırla karşılaşmaz.</li>
+<li><strong>İlk ödül ilk oturumda.</strong> İlk eşik 6 yıldız: ilk kasa. Oyuncuların ~%88'i 5 hediye denemeyle açar.</li>
+<li><strong>Çamaşır değil, var olan mini oyun değil.</strong> Mini oyunda çamaşır işi yok; oyundaki mini oyunlarda şifre çözme yok.</li>
+<li><strong>Tek ekran:</strong> başlık, ödül çubuğu, kasa, satırlar, simge tuşları ve düğmeler kaydırmadan bir telefon ekranına sığar (375×667 dahil).</li>
+</ul>
+</section>
+
+<section>
+<h2>2. Temel döngü</h2>
+<div class="flow">
+<div class="s"><span class="small">1</span><b>Bölüm kazan</b><span>+1 deneme</span></div>
+<div class="s"><span class="small">2</span><b>4 simge seç</b><span>Kutuları doldur (bedava)</span></div>
+<div class="s"><span class="small">3</span><b>Dene</b><span>1 deneme: kutular renk alır</span></div>
+<div class="s"><span class="small">4</span><b>Bilemezsen</b><span>Altta yeni satır açılır</span></div>
+<div class="s"><span class="small">5</span><b>Kasa açılır</b><span>Yıldız ve coin</span></div>
+</div>
+</section>
+
+<section>
+<h2>3. Kasa ve şifre</h2>
+<ul>
+<li><strong>Simgeler (6):</strong> Coin, Yıldız, Kahve, Care Pod, Hediye, Hızlı yıkama (oyunun kendi ikonları). Şifre bunlardan 4 farklısı; her kasada rastgele.</li>
+<li><strong>Doldurma:</strong> alttaki simgeye dokunmak sıradaki kutuya koyar; aynı simge iki kez konamaz ("Şifrede her simge bir kez var"). "Sil" son simgeyi kaldırır, dolu bir kutuya dokunmak o kutuyu ve sonrasını siler. Doldurmak bedava.</li>
+<li><strong>Dene:</strong> 4 kutu doluyken basılır, 1 deneme harcar. Kutular sırayla döner ve renk alır: yeşil doğru yer, sarı başka yerde, gri yok.</li>
+<li><strong>Simge tuşları</strong> her simge için görülen en iyi rengi alır (yeşil &gt; sarı &gt; gri).</li>
+<li><strong>Satırlar:</strong> yapılan tahminler ve o an doldurulan satır görünür; yanlış tahminde altta yeni satır kayarak açılır. Kasa başına en fazla 8 deneme.</li>
+<li><strong>8 denemede açılmazsa:</strong> şifre gösterilir, teselli olarak +2 yıldız, yeni kasa.</li>
+</ul>
+</section>
+
+<section>
+<h2>4. Ödül</h2>
+<div class="box"><table>
+<tr><th>Kasanın açıldığı deneme</th><th class="n">1</th><th class="n">2</th><th class="n">3</th><th class="n">4</th><th class="n">5</th><th class="n">6</th><th class="n">7</th><th class="n">8</th><th class="n">Açılmadı</th></tr>
+<tr><td>Yıldız</td><td class="n">20</td><td class="n">18</td><td class="n">16</td><td class="n">14</td><td class="n">12</td><td class="n">10</td><td class="n">8</td><td class="n">6</td><td class="n">2</td></tr>
+</table></div>
+<p>Her açılan kasa ayrıca <strong>+10 coin</strong>. Kasanın yanında o anki ödül yazar ("18 yıldız + 10"), her yanlış tahminde 2 yıldız azalır.</p>
+</section>
+
+<section>
+<h2>5. Ödül çubuğu</h2>
+<div class="box"><table>
+<tr><th>Eşik</th><th class="n">Yıldız</th><th>Ödül</th><th class="n">Gün: ~4,4 tahmin*</th><th class="n">Gün: ~3,9 tahmin*</th></tr>
+<tr><td>1</td><td class="n">6</td><td>50 coin</td><td class="n">1</td><td class="n">1</td></tr>
+<tr><td>2</td><td class="n">40</td><td>1 Kahve</td><td class="n">3</td><td class="n">2</td></tr>
+<tr><td>3</td><td class="n">85</td><td>100 coin</td><td class="n">6</td><td class="n">4</td></tr>
+<tr><td>4</td><td class="n">130</td><td>1 Care Pod</td><td class="n">10</td><td class="n">7</td></tr>
+<tr><td>5</td><td class="n">170</td><td><strong>Büyük ödül:</strong> kalıcı Kasa çerçevesi + 200 coin</td><td class="n">12 (%53)</td><td class="n">9 (%97)</td></tr>
+</table></div>
+<p class="small">* Kasa başına ortalama tahmin sayısı; günde 5 bölüm, medyan. Eşikler kasayı ~4 tahminde açan bir insana göre konuldu (son ödül ~10–11. gün). Bu tahmin gerçek oyuncu verisiyle kontrol edilmeli.</p>
+<p class="small">Ekonomi bütçesi: çubuğun tamamı ~650 coin karşılığı (Kahve 120, Care Pod 180 tekli fiyatla), kasalardan ~130–160 coin daha. Ortalama oyuncu için yeni bölüm başına ~13–14 coin. Normal oyun bölüm başına ~73 coin verir.</p>
+</section>
+
+<section>
+<h2>6. Tempo hedefi ve simülasyon</h2>
+<div class="box"><table>
+<tr><th>Oyuncu (günde 5 bölüm, 65 deneme)</th><th class="n">Tahmin / kasa</th><th class="n">Yıldız / deneme</th><th class="n">Açılan kasa</th><th class="n">Etkinlikte yıldız</th><th class="n">Son ödül</th></tr>
+<tr><td>Rastgele tahmin</td><td class="n">—</td><td class="n">0,28</td><td class="n">0,2</td><td class="n">~16</td><td class="n">— (1 ödül)</td></tr>
+<tr><td>Sadece yeşilleri tutar, gerisi rastgele</td><td class="n">5,5</td><td class="n">1,17</td><td class="n">6,2</td><td class="n">~74</td><td class="n">— (2 ödül)</td></tr>
+<tr><td>Tahminlerinin %30'u bütün cevaplara uyar</td><td class="n">4,4</td><td class="n">2,63</td><td class="n">12,9</td><td class="n">~174</td><td class="n">12. gün (%53)</td></tr>
+<tr><td>%50'si uyar</td><td class="n">3,9</td><td class="n">3,53</td><td class="n">16,1</td><td class="n">~226</td><td class="n">9. gün (%97)</td></tr>
+<tr><td>%70'i uyar</td><td class="n">3,4</td><td class="n">4,31</td><td class="n">18,5</td><td class="n">~283</td><td class="n">8. gün</td></tr>
+<tr><td>Hepsi uyar</td><td class="n">3,0</td><td class="n">5,38</td><td class="n">21,7</td><td class="n">~354</td><td class="n">6. gün</td></tr>
+</table></div>
+<div class="box"><table>
+<tr><th>Oyuncu (%50 uyan)</th><th class="n">12 günde deneme</th><th class="n">Yıldız</th><th class="n">Ödül</th></tr>
+<tr><td>Günde 2 bölüm</td><td class="n">29</td><td class="n">~100</td><td class="n">3/5</td></tr>
+<tr><td>Günde 3 bölüm</td><td class="n">41</td><td class="n">~142</td><td class="n">4/5</td></tr>
+<tr><td>Günde 10 bölüm</td><td class="n">125</td><td class="n">~446</td><td class="n">5/5</td></tr>
+</table></div>
+<p class="small">İlk ödül (ilk kasa): %50 uyan oyuncunun %88'i 5 hediye denemeyle, %95'i 6, %98,5'i 7 denemeyle açar.</p>
+<p class="small">Simülasyon: 600 etkinlik × oyuncu tipi, oyunun ödeme kuralıyla (<code>sim_kasa_gdd.py</code>); ayrıca bir bot prototipi 12 gün oynadı (JS hatası yok) ve yeni satır açılışı 30 tahminle denendi. Reklam denemeleri sayılmadı (günde +2). Sınır: gerçek insanın tahminlerinin ne kadarının "bütün cevaplara uyduğu" bilinmiyor; eşiklerin en belirsiz kısmı bu.</p>
+<p class="small"><strong>Beceri farkı:</strong> çok büyük. Sadece yeşilleri kullanan oyuncu 5 ödülden 2'sini alır, cevaplara uyan oyuncu son ödülü 6. günde alır. Bkz. "Karar bekleyenler".</p>
+</section>
+
+<section>
+<h2>7. Reklam</h2>
+<ul>
+<li>Günde 2 kez "reklam izle, +1 deneme". İlerleme satılmaz, sadece hızlanır.</li>
+<li>Deneme coinle ya da gerçek parayla satılmaz.</li>
+</ul>
+</section>
+
+<section>
+<h2>8. Ekran ve his</h2>
+<ul>
+<li><strong>Ekran (yukarıdan aşağı):</strong> başlık, coin ve kalan gün → yıldız ve 5 ödüllü çubuk → kasa kapısı, "Kasa N", kalan hak ve o anki ödül → tahmin satırları → 6 simge tuşu, "Sil" ve "Dene" → deneme sayacı, "Bölüm 231 · kazan · +1 deneme" düğmesi, reklam düğmesi.</li>
+<li><strong>İlk açılış:</strong> tek ekran: üstte renklendirilmiş örnek bir satır, altında üç adım (Bölüm kazan +1 deneme → 4 simge seç, dene → Şifreyi bul, kasayı aç), "Yeşil doğru yer · sarı başka yerde · gri yok. Bilemezsen altta yeni bir satır açılır; en fazla 8." cümlesi ve büyük ödülün önizlemesi.</li>
+<li><strong>Deneme:</strong> kasanın kadranı döner, kutular sırayla takla atıp renk alır; her renkte farklı nota (yeşil tiz, gri pes) ve titreşim. İlk tahminden sonra renklerin anlamı bir satırlık yazıyla hatırlatılır.</li>
+<li><strong>Yeni satır:</strong> yanlış tahminde altta yeni satır hafifçe kayarak belirir; boş satırlar önceden gösterilmez.</li>
+<li><strong>Kasa açılınca:</strong> doğru satır zıplar, kasa kapısı 3 boyutlu döner, içinden hediye, coin ve yıldız fırlar; "Kasa açıldı!" (1-2 denemede "Dâhice!") yazısı, konfeti, "3. denemede · +16 yıldız" etiketi.</li>
+<li><strong>Açılmazsa:</strong> şifre koyu bir kutuda gösterilir, "Bu kasa açılmadı. Teselli: +2 yıldız", yeni kasa.</li>
+<li><strong>El ipucu:</strong> oyuncu birkaç saniye bir şey yapmazsa el, şu ana kadarki cevaplara uyan bir şifrenin sıradaki simgesine dokunur; 4 kutu doluysa "Dene"yi gösterir. Deneme bittiyse "Bölüm kazan" düğmesini gösterir.</li>
+<li><strong>Etkinlik bitince:</strong> özet penceresi (yıldız, ödül sayısı, açılan kasa, en hızlı açılış). Kullanılmayan denemeler silinir; son 24 saatte ana ekranda "denemelerini kullan" uyarısı çıkar.</li>
+</ul>
+</section>
+
+<section>
+<h2>9. Sanat ve ses</h2>
+<ul>
+<li><strong>Simgeler (mevcut):</strong> coin, yıldız <code>Art/Sprites/icon_star</code>, Kahve <code>Art/UI/OfferCards/ProgressionBundle/Progression_Icon_Coffee</code>, Care Pod <code>…/Progression_Icon_Care_Pod</code>, Hızlı yıkama <code>…/Progression_Icon_Quick_Wash</code>, hediye <code>Resources/MiniGameGift/Gift_Closed</code>.</li>
+<li><strong>Büyük ödül çerçevesi:</strong> prototipte <code>ProfileFrames/HotelGrandLights/Frame_HotelGrandLights</code>; Moda Atölyesi de aynı çerçeveyi kullanıyor, ayrı bir çerçeve seçilmeli.</li>
+<li><strong>Yeni çizilecekler</strong> (prototipte CSS ile): kasa kapısı ve kadranı, kapı açılma animasyonu, etkinlik simgesi.</li>
+<li><strong>Ses:</strong> simge koyma (yükselen tık), kadran dönüşü, renk başına nota, kasa açılış arpeji ve kapı gıcırtısı, ödül çanı. Titreşim: yeşilde güçlü, grilerde hafif; kasa açılınca üçlü.</li>
+</ul>
+</section>
+
+<section>
+<h2>10. Ölçüm</h2>
+<ul>
+<li>Deneme kazanma (bölüm / reklam) ve harcama; etkinlik bitince kullanılmadan kalan deneme.</li>
+<li>Kasa başına tahmin sayısı dağılımı ve açılmayan kasa oranı.</li>
+<li>Her tahmin: önceki cevapların hepsine uyuyor mu (gerçek oyuncunun "uyan tahmin" oranı; eşikleri bu sayıyla yeniden ayarla), gri olduğu bilinen bir simgeyi tekrar kullandı mı.</li>
+<li>El ipucu kaç kez göründü ve gösterilen simge kullanıldı mı.</li>
+<li>İlk kasanın kaçıncı denemede açıldığı; ulaşılan eşik dağılımı; kasalardan gelen coin.</li>
+<li>Etkinlik süresince günlük yeni bölüm sayısı ve D1/D3; etkinliği gören ve görmeyen grup karşılaştırması (A/B).</li>
+</ul>
+</section>
+
+<section>
+<h2>Verilen kararlar</h2>
+<ol>
+<li>Wordle kuralı resimlerle: 6 simgeden 4 farklısı; yeşil, sarı, gri; tuşlar rengi hatırlar.</li>
+<li>Başta tek satır; her yanlış tahminde altta yeni satır açılır, en fazla 8.</li>
+<li>Deneme sadece kaldığın yerden geçilen yeni bölümlerden: bölüm başına 1; etkinlik başında 5 hediye; reklamla günde 2 kez +1.</li>
+<li>Kasa ödülü 6 + 2 × (8 − deneme) yıldız ve 10 coin; açılmazsa 2 yıldız ve yeni kasa.</li>
+<li>5 eşik: 6 / 40 / 85 / 130 / 170 yıldız; ilk ödül ilk kasa. Büyük ödül kalıcı çerçeve + 200 coin.</li>
+<li>Süre 12 gün; etkinlik bitince kalan denemeler silinir.</li>
+</ol>
+<h2>Karar bekleyenler</h2>
+<ol>
+<li><strong>Çok büyük beceri farkı:</strong> yalnızca yeşilleri kullanan oyuncu 2 ödülde kalıyor. Seçenekler: ilk kasalar daha kolay (ör. 5 simgeden 3'lü şifre, sonra 6'dan 4'lü), 5. yanlış tahminden sonra bir kutunun doğrusu gösterilsin, ya da reklamla bir ipucu. <span class="tag x">karar bekliyor</span></li>
+<li><strong>Eşikler:</strong> gerçek oyuncunun kasa başına tahmin sayısı ölçülünce yeniden ayarlanmalı (4 tahmin varsayımı). <span class="tag x">karar bekliyor</span></li>
+<li><strong>Çerçeve:</strong> Moda Atölyesi ile aynı çerçeve kullanılıyor; kasaya özel bir çerçeve seçilmeli. <span class="tag x">karar bekliyor</span></li>
+<li><strong>Açılış bölümü ve takvim:</strong> Köpük Zinciri 15. bölümde açılıyor; Kasa Şifresi de mi? Hangi etkinliklerle aynı anda? <span class="tag x">karar bekliyor</span></li>
+</ol>
+</section>
+</div>
+</body>
+</html>

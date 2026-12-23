@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Çocuklara Hediye</title>
+<style>
+:root{--panel:#fffaf3;--fg:#2b1d14;--muted:#7a6656;--gold:#e3a72a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:radial-gradient(circle at 50% 0,#1d4d40,#0b1f1a 75%);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden;user-select:none}
+.wrap{max-width:480px;height:100%;margin:0 auto;padding:14px 16px;display:flex;flex-direction:column;gap:14px;position:relative;z-index:1}
+.hud{display:flex;justify-content:space-between;align-items:center;font-weight:800}
+.hud .score{font-size:22px}
+.hud .time{font-size:18px;background:#0006;border-radius:999px;padding:4px 12px}
+.kid{background:var(--panel);color:var(--fg);border-radius:22px;padding:16px;text-align:center;position:relative}
+.kid .av{font-size:60px;line-height:1}
+.bubble{display:inline-flex;align-items:center;gap:10px;background:#fff;border:3px solid var(--gold);border-radius:18px;padding:8px 16px;margin-top:10px;font-weight:800}
+.bubble .e{font-size:46px;line-height:1}
+.box{display:flex;justify-content:center;gap:8px;margin-top:12px}
+.box span{width:46px;height:46px;border-radius:12px;background:#f1e5d6;display:grid;place-items:center;font-size:26px}
+.kid.happy{animation:pop .45s}
+@keyframes pop{50%{transform:scale(1.06)}}
+.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:auto;padding-bottom:12px}
+.ch{aspect-ratio:1/1;border:0;border-radius:22px;background:#fff;font-size:56px;cursor:pointer;box-shadow:inset 0 -6px 0 #0002;touch-action:manipulation}
+.ch:active{transform:scale(.94)}
+.ch.bad{animation:shake .25s;background:#ffd2d2}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.fly{position:fixed;font-size:30px;font-weight:900;pointer-events:none;animation:up .6s ease-out forwards;z-index:3}
+@keyframes up{to{transform:translateY(-50px);opacity:0}}
+.screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0009;z-index:5;padding:16px}
+.screen .card{background:var(--panel);color:var(--fg);border-radius:20px;padding:22px;max-width:340px;width:100%;text-align:center}
+.screen h2{margin:4px 0 8px}
+.btn{border:0;border-radius:14px;padding:14px 20px;background:#c8322f;color:#fff;font-weight:800;font-size:18px;cursor:pointer;width:100%}
+.small{font-size:13px;color:var(--muted)}
+.snow{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.snow b{position:absolute;top:-10px;color:#fff;opacity:.6;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(105vh)}}
+</style>
+</head>
+<body>
+<div class="snow" id="snow"></div>
+<div class="wrap">
+<div class="hud"><span class="score">🎁 <span id="sent">0</span></span><span class="time">⏱ <span id="time">60</span></span></div>
+<div class="kid" id="kid"></div>
+<div class="choices" id="choices"></div>
+</div>
+<div class="screen" id="screen"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const CLOTHES=['🧣','🧤','🧦','👕','👖','👗','🧥','👢','🧢'];
+const KIDS=['👧','🧒','👦','👶'];
+const ROUND=60,PER_GIFT=3,WRONG_PENALTY=2;
+let sent=0,tLeft=ROUND,running=false,last=0,want=null,inBox=[],kidAv='👧',best=0;
+try{best=+localStorage.getItem('hediye_best')||0}catch(e){}
+const rnd=n=>Math.floor(Math.random()*n);
+
+function newKid(){kidAv=KIDS[rnd(KIDS.length)];inBox=[];nextWish();}
+function nextWish(){
+  want=CLOTHES[rnd(CLOTHES.length)];
+  const opts=[want];while(opts.length<3){const c=CLOTHES[rnd(CLOTHES.length)];if(!opts.includes(c))opts.push(c)}
+  opts.sort(()=>Math.random()-.5);
+  $('kid').innerHTML=`<div class="av">${kidAv}</div><div class="bubble">İstiyorum: <span class="e">${want}</span></div>
+  <div class="box">${Array.from({length:PER_GIFT},(_,i)=>`<span>${inBox[i]||''}</span>`).join('')}</div>`;
+  $('choices').innerHTML=opts.map(c=>`<button class="ch">${c}</button>`).join('');
+  document.querySelectorAll('.ch').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();pick(b)}));
+}
+function float(txt,color,el){const r=el.getBoundingClientRect(),f=document.createElement('div');f.className='fly';f.textContent=txt;f.style.color=color;f.style.left=(r.left+r.width/2-16)+'px';f.style.top=(r.top)+'px';document.body.appendChild(f);setTimeout(()=>f.remove(),600)}
+function pick(b){
+  if(!running)return;
+  if(b.textContent===want){
+    inBox.push(want);
+    if(inBox.length>=PER_GIFT){sent++;float('🎁','#fff',$('kid'));$('kid').classList.remove('happy');void $('kid').offsetWidth;$('kid').classList.add('happy');hud();newKid();}
+    else nextWish();
+  }else{tLeft-=WRONG_PENALTY;float('−'+WRONG_PENALTY+' sn','#ff8a8a',b);b.classList.add('bad');}
+  hud();
+}
+function hud(){$('sent').textContent=sent;$('time').textContent=Math.max(0,Math.ceil(tLeft))}
+function tick(ts){if(!running)return;tLeft-=(ts-last)/1000;last=ts;hud();if(tLeft<=0){end();return}requestAnimationFrame(tick)}
+function start(){sent=0;tLeft=ROUND;running=true;$('screen').style.display='none';newKid();hud();last=performance.now();requestAnimationFrame(tick)}
+function end(){
+  running=false;const nb=sent>best;if(nb){best=sent;try{localStorage.setItem('hediye_best',best)}catch(e){}}
+  $('screen').style.display='flex';
+  $('screen').innerHTML=`<div class="card"><div style="font-size:52px">🎁</div><h2>${sent} çocuğa hediye gitti!</h2>
+  <p class="small">${nb?'<b>Yeni rekor!</b>':'Rekor: '+best}</p><button class="btn" id="go">Tekrar oyna</button></div>`;
+  $('go').onclick=start;
+}
+function intro(){
+  $('screen').innerHTML=`<div class="card"><div style="font-size:52px">🎅🎁</div><h2>Çocuklara Hediye</h2>
+  <p>Çocuk ne istiyorsa ona dokun. 3 kıyafet olunca hediye paketi yola çıkar.</p>
+  <p class="small">Yanlış seçim 2 saniye kaybettirir. 60 saniyede kaç çocuğa hediye yollayabilirsin?</p>
+  <button class="btn" id="go">Başla</button></div>`;
+  $('go').onclick=start;
+}
+for(let i=0;i<35;i++){const b=document.createElement('b');b.textContent='❄';b.style.left=Math.random()*100+'%';b.style.fontSize=(8+Math.random()*12)+'px';b.style.animationDuration=(6+Math.random()*8)+'s';b.style.animationDelay=(-Math.random()*10)+'s';$('snow').appendChild(b)}
+intro();
+</script>
+</body>
+</html>

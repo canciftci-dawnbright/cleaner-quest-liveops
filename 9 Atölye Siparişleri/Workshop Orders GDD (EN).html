@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workshop Orders GDD</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column, same visual system as the other event GDDs; wide tables scroll inside their own box. */
+:root{
+  --bg:#f4f6f5; --panel:#ffffff; --fg:#17231f; --muted:#5b6b65; --line:#d8e2de;
+  --accent:#2d7a5a; --ok:#2f8a5f; --warn:#b5631f; --bad:#b23a3a;
+  --display:'Manrope',system-ui,sans-serif; --body:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0e1513;--panel:#15211d;--fg:#e2ece8;--muted:#98aaa3;--line:#25352f;--accent:#6cc79f;--ok:#5cc490;--warn:#e8a25e;--bad:#ec8a8a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1513;--panel:#15211d;--fg:#e2ece8;--muted:#98aaa3;--line:#25352f;--accent:#6cc79f;--ok:#5cc490;--warn:#e8a25e;--bad:#ec8a8a;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.55}
+.wrap{max-width:900px;margin:0 auto;padding-block:28px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:34px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:clamp(26px,5vw,36px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:22px;font-weight:800}
+h3{font-size:16px;font-weight:600}
+p{margin:0;max-width:72ch}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+header,section{display:flex;flex-direction:column;gap:12px}
+ul,ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;max-width:74ch}
+.tag{display:inline-block;font-family:var(--mono);font-size:11px;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:999px;border:1px solid var(--line);color:var(--muted);margin-right:6px;vertical-align:1px;white-space:nowrap}
+.tag.x{color:var(--bad);border-color:var(--bad)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 10px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font-size:12px;color:var(--muted);font-weight:600}
+td.n,th.n{text-align:right;white-space:nowrap}
+.small{font-size:13px;color:var(--muted)}
+code{font-family:var(--mono);font-size:.9em;overflow-wrap:anywhere}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.flow .s{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:4px;min-width:0}.flow .s b{font-family:var(--display);font-size:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<span class="eyebrow">Cleaner Quest · GDD · Event</span>
+<h1>Workshop Orders</h1>
+<p>Every new level the player clears, from wherever they are on the map, earns <strong>3 moves</strong>. The event screen is a small workshop board and three customers. The player taps the generator to make an item, <strong>merges two equal items into the next one</strong> and drags the item a customer wants onto their card. Each customer shows their reward on the card; deliveries earn stars, and stars fill the reward bar. The board starts small; deliveries open locked cells, and customers then start asking for bigger items.</p>
+<p>The same rules come in two themes: <strong>Repair Workshop</strong> (rusty wrench → golden tool set) and <strong>Fashion Workshop</strong> (sock → dress). The themes differ only in look and names.</p>
+<p class="small">Prototypes: <code>9 Atölye Siparişleri/Tamir Atölyesi - prototip.html</code> (Repair) and <code>Moda Atölyesi - prototip.html</code> (Fashion); they open in a browser, source <code>ga/liveops-proto/src/atolye.html</code>. Length: 12 days. Unlock level: open.</p>
+</header>
+
+<section>
+<h2>1. Design principles</h2>
+<ul>
+<li><strong>Levels earn the tries, the player makes the choice.</strong> A level earns moves. Spending them, the player decides: which customer do I serve first, do I deliver this item now or grow it for more stars?</li>
+<li><strong>From where you are.</strong> Moves only come from new levels cleared for the first time. No going back to old levels; replayed or lost levels give nothing.</li>
+<li><strong>Clear at a glance.</strong> The item chain is always shown above the board. If the player stops, a hand on screen shows the next useful move. No long tutorial.</li>
+<li><strong>First reward in the first session.</strong> The first threshold equals the three fixed first orders; it is reached about 1 level after the event opens.</li>
+<li><strong>No time pressure.</strong> Customer patience drops with moves spent, not with real time. The player can think as long as they like.</li>
+<li><strong>Not the existing mini-game.</strong> The game's Merge Laundry is a 2048-style swipe merge on a 4×4 grid. Workshop Orders uses drag-to-merge, a generator, customer orders and unlocking cells, and its moves come from levels.</li>
+<li><strong>One screen:</strong> title, reward bar, customers, board and buttons fit a phone screen without scrolling (375×667 included).</li>
+</ul>
+</section>
+
+<section>
+<h2>2. Core loop</h2>
+<div class="flow">
+<div class="s"><span class="small">1</span><b>Win a level</b><span>+3 moves</span></div>
+<div class="s"><span class="small">2</span><b>Tap the generator</b><span>1 move: a tier-1 item pops out</span></div>
+<div class="s"><span class="small">3</span><b>Merge</b><span>Two equal items = the next item (free)</span></div>
+<div class="s"><span class="small">4</span><b>Deliver</b><span>Drag the item onto the customer's card</span></div>
+<div class="s"><span class="small">5</span><b>Stars</b><span>The reward bar fills; every 2 deliveries open a cell</span></div>
+</div>
+</section>
+
+<section>
+<h2>3. Board and generator</h2>
+<ul>
+<li><strong>6 columns × 5 rows</strong>, 30 cells. The generator sits fixed in the middle of the bottom row (Repair: toolbox, Fashion: basket).</li>
+<li><strong>Generator:</strong> a tap spends 1 move and puts a tier-1 item on the nearest empty open cell. <strong>15% of the time it is tier 2</strong> ("Lucky!"). With no moves or no empty open cell, no move is spent and a warning shows.</li>
+<li><strong>Merge:</strong> dragging an item onto an item of the same tier turns them into the next tier. Merging costs no move. Tier 4 is the top item and does not merge.</li>
+<li><strong>Other drags:</strong> dropped on an empty cell, the item moves there; on a different item, the two swap; on a locked cell, it goes back. These are free too.</li>
+<li>Just tapping an item explains it: "Rusty wrench: merge two → Golden wrench".</li>
+</ul>
+</section>
+
+<section>
+<h2>4. Item chain and themes</h2>
+<div class="box"><table>
+<tr><th class="n">Tier</th><th>Repair Workshop</th><th>Fashion Workshop</th><th class="n">Tier-1 items needed</th><th class="n">Stars on delivery</th></tr>
+<tr><td class="n">1</td><td>Rusty wrench</td><td>Sock</td><td class="n">1</td><td class="n">not delivered</td></tr>
+<tr><td class="n">2</td><td>Golden wrench</td><td>Sweater</td><td class="n">2</td><td class="n">2</td></tr>
+<tr><td class="n">3</td><td>Tool set</td><td>Pants</td><td class="n">4</td><td class="n">5</td></tr>
+<tr><td class="n">4</td><td>Golden tool set</td><td>Dress</td><td class="n">8</td><td class="n">14</td></tr>
+</table></div>
+<ul>
+<li>Bigger items pay more stars per move spent (tier 2: 1 per move, tier 3: 1.25, tier 4: 1.75). This makes "deliver now or grow it?" a real choice.</li>
+<li><strong>Chain strip:</strong> the four items and their star values sit above the board. A tier not made yet shows faded with a "?"; the first time it is made there is a "New: Tool set!" celebration. A green dot marks the tiers a customer currently wants.</li>
+</ul>
+</section>
+
+<section>
+<h2>5. Customers and orders</h2>
+<ul>
+<li>There are always <strong>3 customers</strong>. Each wants 1 or 2 items; the card shows a portrait, the star reward, any coin gift and a patience bar.</li>
+<li><strong>Delivery:</strong> drag the item onto the card. In a 2-item order the items can be given one at a time; a given item stays ticked on the card. When the order is complete, stars and coins fly to the bar and a new customer arrives.</li>
+<li><strong>Stars:</strong> the sum of the items' stars. A 2-item order pays the sum × 1.2 (rounded).</li>
+<li><strong>Coin gift:</strong> order 2 always gives +10 coins. After that, 30% of orders carry a gift: 10 coins (60%) or 20 coins (40%).</li>
+<li><strong>Patience:</strong> starts at 8 + 4 × the biggest tier asked (tier 2: 16, tier 3: 20, tier 4: 24). Every generator tap lowers every customer's patience by 1; merging and delivering do not. At 0 the customer leaves; items already given go back to the board, and a new customer arrives. The bar turns yellow at half and red, pulsing, in the last 3 moves.</li>
+<li><strong>The first three orders are fixed:</strong> tier 2, tier 2, tier 3. They teach the chain and add up to 9 stars (the first reward threshold).</li>
+<li>When a customer wants an item on the board, the item shows a green tick and the matching box on the card glows green.</li>
+</ul>
+<h3>Orders get harder as the board opens</h3>
+<div class="box"><table>
+<tr><th>Open cells</th><th class="n">Tier 2</th><th class="n">Tier 3</th><th class="n">Tier 4</th><th class="n">2-item order</th></tr>
+<tr><td>fewer than 12</td><td class="n">100%</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+<tr><td>12–15</td><td class="n">60%</td><td class="n">40%</td><td class="n">—</td><td class="n">—</td></tr>
+<tr><td>16–21</td><td class="n">40%</td><td class="n">40%</td><td class="n">20%</td><td class="n">20%</td></tr>
+<tr><td>22 or more</td><td class="n">40%</td><td class="n">35%</td><td class="n">25%</td><td class="n">25%</td></tr>
+</table></div>
+<p class="small">Big items need room on the board (8 tier-1 items for one tier 4). A big order on a small board would block the player, so hard orders arrive as the board opens. Crossing a threshold shows a short line on the board: "Tool set orders start now".</p>
+</section>
+
+<section>
+<h2>6. Locked cells</h2>
+<ul>
+<li>The event starts with <strong>8 open cells</strong> around the generator; the other 21 are locked (Repair: wooden crates, Fashion: parcels with ribbons).</li>
+<li><strong>Every 2 deliveries</strong> open the locked cell nearest the generator. The next locked cell shows a "2 orders" / "1 order" counter and pulses.</li>
+<li>Opening: the crate lid flips off and fades, the cell flashes white, "New space!" and sparkles.</li>
+<li>For an average player the whole board is open ~38–39 levels after the event opens (~day 8), with a "Board open!" celebration.</li>
+</ul>
+</section>
+
+<section>
+<h2>7. Reward bar</h2>
+<div class="box"><table>
+<tr><th>Step</th><th class="n">Stars</th><th>Reward</th><th class="n">Levels after the event opens (median)</th><th class="n">At 5 levels a day</th></tr>
+<tr><td>1</td><td class="n">9</td><td>50 coins</td><td class="n">1</td><td class="n">day 1</td></tr>
+<tr><td>2</td><td class="n">40</td><td>1 Coffee</td><td class="n">10</td><td class="n">day 2</td></tr>
+<tr><td>3</td><td class="n">100</td><td>100 coins</td><td class="n">24</td><td class="n">day 5</td></tr>
+<tr><td>4</td><td class="n">170</td><td>1 Care Pod</td><td class="n">39</td><td class="n">day 8</td></tr>
+<tr><td>5</td><td class="n">250</td><td><strong>Grand prize:</strong> permanent profile frame + 200 coins (Repair: Master frame, Fashion: Runway frame)</td><td class="n">54–56</td><td class="n">day 11–12</td></tr>
+</table></div>
+<ul>
+<li><strong>Why the first step is 9:</strong> the first version used 30 / 75 / 130 / 190 / 250, and the first reward came ~7 levels in, on day 2. To land the first reward in the first session, step 1 was moved to the sum of the three fixed first orders (2 + 2 + 5). The 6 gift moves at the start cover the first two orders; the third needs 1 more level.</li>
+<li>The last step did not change, so the finish rate and the grand prize date stayed the same. The steps in between were picked so the levels between rewards grow evenly (9, 14, 15, 16 levels).</li>
+</ul>
+<p class="small">Economy budget: the full bar is worth ~650 coins (boosters at single price: Coffee 120, Care Pod 180), plus ~245 coins of customer gifts. For an average player that is ~15 coins per new level. Normal play pays ~73 coins per level.</p>
+</section>
+
+<section>
+<h2>8. Pacing target and simulation</h2>
+<p>Target: an average player who plays 5 levels a day gets the last reward on ~day 11 of the 12-day event; players who play less still get the first rewards.</p>
+<div class="box"><table>
+<tr><th>Player (5 levels a day, 12 days, 186 moves)</th><th class="n">Stars / move</th><th class="n">Orders done</th><th class="n">Customers lost</th><th class="n">Finish</th><th class="n">Last reward</th></tr>
+<tr><td>Naive: merges everything, delivers as soon as possible</td><td class="n">1.47</td><td class="n">60.6</td><td class="n">12.8</td><td class="n">98%</td><td class="n">~day 12</td></tr>
+<tr><td>Careful: keeps the items customers want</td><td class="n">1.49</td><td class="n">59.0</td><td class="n">13.3</td><td class="n">99%</td><td class="n">~day 11</td></tr>
+<tr><td>Grower: once the board is open, skips cheap orders to build big items</td><td class="n">1.51</td><td class="n">50.9</td><td class="n">6.8</td><td class="n">94%</td><td class="n">~day 11</td></tr>
+</table></div>
+<div class="box"><table>
+<tr><th>Player (careful)</th><th class="n">Moves in 12 days</th><th class="n">Stars</th><th class="n">Rewards</th><th>Last reward</th></tr>
+<tr><td>2 levels a day</td><td class="n">78</td><td class="n">~104</td><td class="n">3/5</td><td>—</td></tr>
+<tr><td>3 levels a day</td><td class="n">114</td><td class="n">~161</td><td class="n">3/5</td><td>—</td></tr>
+<tr><td>5 levels a day</td><td class="n">186</td><td class="n">~277</td><td class="n">5/5</td><td>~day 11</td></tr>
+<tr><td>10 levels a day</td><td class="n">366</td><td class="n">~567</td><td class="n">5/5</td><td>~day 6</td></tr>
+</table></div>
+<p class="small">Simulation: 500 runs, the same rules as the prototype (open-cell limit, order pool, patience, one cell every 2 deliveries, 6 gift moves). Limits: board positions are not modelled (any two equal items can merge); 2-item orders are delivered only when both items are ready; a player planning several moves ahead was not tested. Ad moves are not counted; 2 ads a day (+6 moves) move the last reward to ~day 8. The prototype was also played start to finish over 12 days by an automated player in a browser, in both themes: no errors, all five rewards. Scripts: <code>sim_gdd.py</code>, <code>sim_goals.py</code>.</p>
+</section>
+
+<section>
+<h2>8b. Skill gap</h2>
+<p>The gap between a good player and a naive one is <strong>~3%</strong>. Events aim for a 20–30% gap. It is small because early orders always ask for small items, merging is free so everyone makes the same items, and patience is enough for most players. The choice is felt but changes little.</p>
+<div class="box"><table>
+<tr><th>Star values tried (tier 3 / tier 4)</th><th class="n">Naive</th><th class="n">Grower</th><th class="n">Gap</th></tr>
+<tr><td>5 / 14 (current)</td><td class="n">1.47</td><td class="n">1.52</td><td class="n">+3%</td></tr>
+<tr><td>5 / 20</td><td class="n">1.63</td><td class="n">1.79</td><td class="n">+9%</td></tr>
+<tr><td>6 / 24</td><td class="n">1.89</td><td class="n">2.04</td><td class="n">+8%</td></tr>
+<tr><td>7 / 30</td><td class="n">2.18</td><td class="n">2.39</td><td class="n">+9%</td></tr>
+</table></div>
+<p class="small">Raising star values alone tops out at ~9% (and would also need bigger thresholds). Reaching 20–30% needs a rule change; see "Open decisions".</p>
+</section>
+
+<section>
+<h2>9. Ads</h2>
+<ul>
+<li>Twice a day, "watch an ad, +3 moves". Progress is never sold, only sped up.</li>
+<li>Moves are not sold for coins or real money.</li>
+</ul>
+</section>
+
+<section>
+<h2>10. Screen and feel</h2>
+<ul>
+<li><strong>Screen (top to bottom):</strong> title, coins and days left → stars and the 5-reward bar → 3 customer cards → chain strip and board (all remaining height) → move counter, "Level 231 · win · +3 moves" button, ad button.</li>
+<li><strong>Board look:</strong> Repair is a pegboard in a wooden frame; open cells are metal trays, locked cells are crates with cross planks. Fashion is a pink fabric surface with a stitch line; open cells are dashed fabric patches, locked cells are parcels with ribbons.</li>
+<li><strong>First open:</strong> one screen: the four-item chain pops in at the top, three steps below it (Win a level +3 moves → Tap the generator, merge → Give to the customer, earn stars) and a preview of the grand prize. The full rules sit behind the "?" button.</li>
+<li><strong>Hand hint:</strong> if the player does nothing for a few seconds (~2 seconds the first 3 times, then ~7), a hand acts out the next useful move. Priority: drag a wanted item to its customer → merge two equal items (a pair that makes a wanted tier first) → tap the generator → with no moves left, tap the "Level" button. Touching the screen hides the hand.</li>
+<li><strong>Dragging:</strong> the item grows and casts a shadow under the finger; equal items on the board wiggle. Over an equal item, the target grows and glows and a bubble above it shows what the merge makes. The card of a customer who wants the item glows green; one who does not glows red.</li>
+<li><strong>Generator:</strong> pulses; presses down on tap; the item springs out of it to the empty cell. With no moves it turns grey and the "Level 231" button starts to pulse.</li>
+<li><strong>Merge:</strong> shock ring, sparkles, the item name floats up; a white flash at tiers 3 and 4; at tier 4 the board shakes and the phone vibrates.</li>
+<li><strong>Delivery:</strong> the dropped item flies into the customer's box and the box bounces. When the order is complete a green check stamp hits the card, a happy face pops, stars fly to the bar and coins to the wallet, the card slides up and a new customer drops in. A leaving customer shows a sad face.</li>
+<li><strong>Reward:</strong> the icon bursts on reaching a step, "Reward unlocked!", confetti and a reward label; the last reward opens a window with the framed portrait.</li>
+<li><strong>Event end:</strong> a summary window (stars, rewards, orders delivered, biggest item made). Unused moves and items on the board are cleared; in the last 24 hours the home screen shows "use your moves".</li>
+</ul>
+</section>
+
+<section>
+<h2>11. Art and audio</h2>
+<ul>
+<li><strong>Repair items:</strong> <code>Resources/Journey/Toolbox/Wrench_Level1</code> and <code>Wrench_Level4</code>, <code>Resources/Journey/Maintenance/Upgrade_Maintenance_Level1</code> and <code>_Level4</code>; generator <code>Toolbox/Upgrade_Toolbox_Level4</code>.</li>
+<li><strong>Fashion items:</strong> from <code>Art/CleanerQuestsAssetList/Items</code>: <code>garment_sock_red_clean</code>, <code>garment_sweater_green_clean</code>, <code>garment_pants_blue_clean</code>, <code>garment_dress_yellow_clean</code>; generator <code>Resources/MergeLaundry/Basket</code>.</li>
+<li>Customer portraits: <code>Art/Characters/Profiles/Neighbourhood_Default/Character_Profile1–8</code>. Happy / sad face icons already exist.</li>
+<li>Grand prize frames (existing): Repair <code>ProfileFrames/Frame_Plain_Sapphire</code>, Fashion <code>ProfileFrames/HotelGrandLights/Frame_HotelGrandLights</code>. Picked for the prototype; the art team needs to approve.</li>
+<li>New art: hand hint icon; board surfaces, crate and parcel art (drawn in CSS in the prototype); event icon.</li>
+<li>Audio: generator tap, item pop, merge (higher pitch for higher tiers), delivery, order-complete arpeggio, cell opening, reward chime. Haptics: short on merge, double on tier 4 and on a completed order.</li>
+</ul>
+</section>
+
+<section>
+<h2>12. Analytics</h2>
+<ul>
+<li>Moves earned (level / ad) and spent; moves left unused at event end.</li>
+<li>Orders: tier asked, time to complete (in moves), share of customers lost and whether they had items already given.</li>
+<li>Delivery choices: how often the player merges a wanted item instead of delivering it (does the player choose to grow?).</li>
+<li>Board: open cells over time, "board full" warnings, the level at which the first tier 4 is made.</li>
+<li>Hand hint: how often it shows, how long until the shown move is made; does the hint rate drop after day 1?</li>
+<li>Step rewards and how far players get; how many levels after the event opens the first reward is reached; gift coins.</li>
+<li>New levels per day and D1/D3 during the event; event vs no-event groups (A/B). The two themes can be compared with A/B.</li>
+</ul>
+</section>
+
+<section>
+<h2>Decisions</h2>
+<ol>
+<li>A merge event: two equal items make the next item; customers ask for specific items and show their reward on the card.</li>
+<li>There is a move count: every new level cleared from where the player is gives 3 moves; 6 gift moves at event start; twice a day +3 moves for an ad.</li>
+<li>A generator tap costs 1 move; merging, moving and delivering are free.</li>
+<li>A 4-tier chain; delivery pays 2 / 5 / 14 stars, 2-item orders × 1.2.</li>
+<li>A 6×5 board; starts with 8 open cells, every 2 deliveries open a locked cell; hard orders come as the board opens.</li>
+<li>Patience drops with moves spent, not real time.</li>
+<li>Two themes built: Repair Workshop and Fashion Workshop; the rules are the same.</li>
+<li>5 steps: 9 / 40 / 100 / 170 / 250 stars; the first reward lands in the first session. Grand prize: permanent profile frame + 200 coins.</li>
+<li>12 days; unused moves and board items are cleared at event end.</li>
+</ol>
+<h2>Open decisions</h2>
+<ol>
+<li><strong>Theme:</strong> which one ships first, and are both used in different seasons? Repair has no laundry (fits the rule that events don't make players wash clothes); Fashion is the clothing chain first asked for. The grand prize frames should be approved with this decision. <span class="tag x">open</span></li>
+<li><strong>Skill gap (~3%):</strong> keep it, or add a rule that strengthens the choice? Raising star values alone reaches ~9%. Directions to try: a separate bonus for tier-4 orders (coins or an extra opened cell), different patience per customer to sharpen "who do I serve first", a short-lived "rush customer" (high stars, low patience). Each needs a simulation run. <span class="tag x">open</span></li>
+<li><strong>Unlock level:</strong> Foam Chain unlocks at level 15. Workshop Orders teaches merging and dragging: same level, or a bit later? <span class="tag x">open</span></li>
+<li><strong>Calendar:</strong> which events run at the same time? <span class="tag x">open</span></li>
+</ol>
+</section>
+</div>
+</body>
+</html>

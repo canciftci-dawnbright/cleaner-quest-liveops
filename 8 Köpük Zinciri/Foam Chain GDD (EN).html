@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foam Chain GDD</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column, same visual system as the other event GDDs; wide tables scroll inside their own box. */
+:root{
+  --bg:#f4f6f5; --panel:#ffffff; --fg:#17231f; --muted:#5b6b65; --line:#d8e2de;
+  --accent:#2d7a5a; --ok:#2f8a5f; --warn:#b5631f; --bad:#b23a3a;
+  --display:'Manrope',system-ui,sans-serif; --body:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0e1513;--panel:#15211d;--fg:#e2ece8;--muted:#98aaa3;--line:#25352f;--accent:#6cc79f;--ok:#5cc490;--warn:#e8a25e;--bad:#ec8a8a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1513;--panel:#15211d;--fg:#e2ece8;--muted:#98aaa3;--line:#25352f;--accent:#6cc79f;--ok:#5cc490;--warn:#e8a25e;--bad:#ec8a8a;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.55}
+.wrap{max-width:900px;margin:0 auto;padding-block:28px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:34px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:clamp(26px,5vw,36px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:22px;font-weight:800}
+h3{font-size:16px;font-weight:600}
+p{margin:0;max-width:72ch}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+header,section{display:flex;flex-direction:column;gap:12px}
+ul,ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;max-width:74ch}
+.tag{display:inline-block;font-family:var(--mono);font-size:11px;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:999px;border:1px solid var(--line);color:var(--muted);margin-right:6px;vertical-align:1px;white-space:nowrap}
+.tag.x{color:var(--bad);border-color:var(--bad)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 10px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font-size:12px;color:var(--muted);font-weight:600}
+td.n,th.n{text-align:right;white-space:nowrap}
+.small{font-size:13px;color:var(--muted)}
+code{font-family:var(--mono);font-size:.9em}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.flow .s{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:4px;min-width:0}.flow .s b{font-family:var(--display);font-size:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<span class="eyebrow">Cleaner Quest · GDD · Event</span>
+<h1>Foam Chain</h1>
+<p>Every new level the player clears, from wherever they are on the map, earns 1 needle. The event screen is a board full of coloured soap bubbles. The player touches a bubble and <strong>every touching bubble of the same colour pops in a chain</strong>. Bigger chains multiply the points. If the rising bubbles form new groups, the board <strong>keeps popping by itself</strong> (combo). Points fill the reward bar.</p>
+<p class="small">Prototype: <code>ga/Köpük Zinciri.html</code> (opens in a browser). Length: 12 days. Unlock: level 15.</p>
+</header>
+
+<section>
+<h2>1. Design principles</h2>
+<ul>
+<li><strong>Levels earn the try, the player makes the call.</strong> A level gives a needle; spending it is a real choice: "where is the biggest group?"</li>
+<li><strong>From where you are.</strong> Needles come only from first-time clears of new levels; no need to go back, replays and losses give none.</li>
+<li><strong>One touch, big moment.</strong> One-sentence rule; the payoff is the chain pop itself.</li>
+<li><strong>Not laundry.</strong> The core game already is washing; here the bubbles are a toy, nothing is washed or sorted.</li>
+<li><strong>One screen:</strong> board, reward bar and buttons fit a phone without scrolling.</li>
+</ul>
+</section>
+
+<section>
+<h2>2. Core loop</h2>
+<div class="flow">
+<div class="s"><span class="small">1</span><b>Win a level</b><span>+1 needle</span></div>
+<div class="s"><span class="small">2</span><b>Touch a bubble</b><span>Hold: chain and points show</span></div>
+<div class="s"><span class="small">3</span><b>Chain pops</b><span>Same colour, all touching</span></div>
+<div class="s"><span class="small">4</span><b>Combo</b><span>Rising bubbles that make 7+ pop by themselves</span></div>
+<div class="s"><span class="small">5</span><b>Points</b><span>Reward bar fills</span></div>
+</div>
+</section>
+
+<section>
+<h2>3. Board</h2>
+<ul>
+<li><strong>6 columns × 7 rows</strong> hex layout (odd columns sit half a bubble lower), 42 bubbles, <strong>4 colours</strong> (pink, blue, green, yellow).</li>
+<li>Each bubble has 6 neighbours. The touched bubble plus every same-colour bubble connected to it forms the chain.</li>
+<li>After a pop the remaining bubbles <strong>rise</strong>; gaps refill with new random bubbles from the bottom.</li>
+<li><strong>4% of bubbles hold a coin</strong>; popped in a chain, +10 coins.</li>
+<li>A single bubble can be popped (1 point); the needle is mostly wasted but the board changes.</li>
+</ul>
+</section>
+
+<section>
+<h2>4. Points</h2>
+<p>Points are the chain length squared. Finding the big group pays a lot, which makes the choice matter.</p>
+<div class="box"><table>
+<tr><th class="n">Chain</th><th class="n">1</th><th class="n">2</th><th class="n">3</th><th class="n">4</th><th class="n">6</th><th class="n">8</th><th class="n">10</th><th class="n">15</th></tr>
+<tr><td class="n">Points</td><td class="n">1</td><td class="n">4</td><td class="n">9</td><td class="n">16</td><td class="n">36</td><td class="n">64</td><td class="n">100</td><td class="n">225</td></tr>
+</table></div>
+<ul>
+<li><strong>6 or more:</strong> "Super chain!" banner and confetti.</li>
+<li><strong>10 or more:</strong> "Mega chain!", more confetti, the board shakes, the phone vibrates.</li>
+</ul>
+</section>
+
+<section>
+<h2>4b. Chain reaction</h2>
+<ul>
+<li><strong>Combo:</strong> after a pop the bubbles rise. Any <strong>same-colour group of 7+ made by risen or new bubbles pops by itself</strong>, which causes another rise; up to 3 waves. Each wave scores <strong>1 point</strong> per popped bubble. On screen: "Combo!", "Combo ×2!", "Super combo ×3!"; the bigger the combo, the more bubbles spray in from the board edges.</li>
+<li><strong>Bomb bubble:</strong> a player chain of 8+ leaves a gold star bomb where it was touched. The bomb never pops by itself and never joins groups; when the player touches it, the bomb and its 6 neighbours pop regardless of colour (7 bubbles = 49 points), and a combo may follow. "When and where do I use the bomb?" becomes a second decision.</li>
+<li><strong>Why the tap, not the combo, sets the score:</strong> combos pay a flat amount per bubble, not the square. Squared combo scoring dropped the skill gap from 33% to 5–8% and progress was too fast; with this rule the player's tap sets most of the score.</li>
+<li><strong>Why 1 point, not 2 (rebalance):</strong> at 2 points per bubble, a player who picks the move that combos after the rise scored ~69 a needle and finished on ~day 7. At 1 point that player scores ~50 and finishes on ~day 8.4; the average player still finishes on ~day 11 because the steps were lowered. Combos come just as often, they only pay less. A combo threshold of 8 also closed the gap, but combos got rarer and planning paid almost nothing.</li>
+</ul>
+</section>
+
+<section>
+<h2>4c. Draw mode</h2>
+<p>A second way to select, picked with the <strong>Tap | Draw</strong> switch above the board. The player pops the bubbles they draw over, not the whole group.</p>
+<ul>
+<li><strong>How:</strong> drag a finger over touching bubbles of the same colour. Each bubble can be picked once; a bomb can't join the line.</li>
+<li><strong>Undo:</strong> dragging back onto the previous bubble removes the last one.</li>
+<li><strong>At least 3 bubbles.</strong> A single tap or 2 bubbles costs no needle; "Drag your finger to draw" / "Draw at least 3 bubbles" shows.</li>
+<li><strong>Same points and rules:</strong> points = bubbles drawn squared; an 8+ line leaves a bomb (where the finger lifts); combo rules apply as usual. Bombs are still used by tapping them in Draw mode.</li>
+<li><strong>Why:</strong> it gives the player a choice: leave part of a group to set up a 7+ combo on the rise, or choose where the bomb lands.</li>
+<li><strong>Balance:</strong> a line can be at most the whole group, so a single move never pays more than in Tap mode. Simulation shows Draw mode does not speed up progress (table below); the section 6 tables still hold.</li>
+</ul>
+<div class="box"><table>
+<tr><th>Player</th><th>Mode</th><th class="n">Points / needle</th><th class="n">Needles to 2,500 (median)</th><th class="n">Partial lines</th></tr>
+<tr><td rowspan="3">Greedy: picks the biggest group</td><td>Tap</td><td class="n">53.0</td><td class="n">48</td><td class="n">—</td></tr>
+<tr><td>Draw only</td><td class="n">49.3</td><td class="n">52</td><td class="n">8%</td></tr>
+<tr><td>Both</td><td class="n">51.9</td><td class="n">49</td><td class="n">0%</td></tr>
+<tr><td rowspan="3">Planner: checks whether the remaining bubbles combo after the rise</td><td>Tap</td><td class="n">68.4</td><td class="n">37</td><td class="n">—</td></tr>
+<tr><td>Draw only</td><td class="n">62.8</td><td class="n">41</td><td class="n">15%</td></tr>
+<tr><td>Both</td><td class="n">68.9</td><td class="n">37</td><td class="n">5%</td></tr>
+</table></div>
+<p class="small">This table was measured on the old combo rule (2 points per bubble); the same comparison on the new rule (1 point): difference −0.6 ± 0.6, again not distinguishable from zero. Simulation: 500 games × 80 moves on exactly the prototype's rules. The planner doesn't know the incoming bubbles, only how the rest rise; it values making a bomb at +30. On the same boards, "Both" vs "Tap" differs by +0.5 points ± 0.8: not distinguishable from zero. Raising the lines tried per group from 250 to 1,500 didn't change the result. Draw-only is a bit lower because not every group can be covered by one line. Limit: a player planning several moves ahead was not tested.</p>
+</section>
+
+<section>
+<h2>5. Reward bar</h2>
+<div class="box"><table>
+<tr><th>Step</th><th class="n">Points</th><th>Reward</th><th class="n">Needles needed (good / average / random)</th></tr>
+<tr><td>1</td><td class="n">250</td><td>50 coins</td><td class="n">6 / 7 / 12</td></tr>
+<tr><td>2</td><td class="n">600</td><td>1 Coffee</td><td class="n">14 / 16 / 26</td></tr>
+<tr><td>3</td><td class="n">1,050</td><td>100 coins</td><td class="n">24 / 28 / 46</td></tr>
+<tr><td>4</td><td class="n">1,550</td><td>1 Care Pod</td><td class="n">35 / 41 / 67</td></tr>
+<tr><td>5</td><td class="n">2,050</td><td><strong>Grand prize:</strong> permanent Foam profile frame + 200 coins</td><td class="n">46 / 54 / 89</td></tr>
+</table></div>
+<p class="small">Economy budget: the full bar is worth ~650 coins (boosters at their single-buy price: Coffee 120, Care Pod 180), plus ~120 coins from coin bubbles; about 14 per new level for an average player. Normal play pays ~73 coins a level.</p>
+</section>
+
+<section>
+<h2>6. Pacing target and simulation</h2>
+<p>Target: an average player doing 5 levels a day takes the last reward on about day 11 of the 12-day event; good choices progress faster, random tapping barely makes it.</p>
+<div class="box"><table>
+<tr><th>Player</th><th class="n">Points / needle</th></tr>
+<tr><td>Combo planner: picks the move that combos after the rise (100% finish in 60 needles, ~day 8.4)</td><td class="n">50</td></tr>
+<tr><td>Always picks the biggest group, uses bombs (99% finish, ~day 9)</td><td class="n">45</td></tr>
+<tr><td>Average: picks the biggest group on 70% of taps (82% finish, ~day 11)</td><td class="n">~39</td></tr>
+<tr><td>Random taps (0% finish)</td><td class="n">23</td></tr>
+<tr><td colspan="2">For the biggest-group picker a combo happens on ~42% of taps.</td></tr>
+</table></div>
+<div class="box"><table>
+<tr><th>Player (average choice)</th><th class="n">Needles in 12 days</th><th class="n">Points</th><th class="n">Rewards</th><th>Last reward</th></tr>
+<tr><td>2 levels/day</td><td class="n">24</td><td class="n">~940</td><td class="n">2/5</td><td>—</td></tr>
+<tr><td>3 levels/day</td><td class="n">36</td><td class="n">~1,400</td><td class="n">3/5</td><td>—</td></tr>
+<tr><td>5 levels/day</td><td class="n">60</td><td class="n">~2,300</td><td class="n">5/5</td><td>~day 11</td></tr>
+<tr><td>10 levels/day</td><td class="n">120</td><td class="n">~4,550</td><td class="n">5/5</td><td>~day 6</td></tr>
+</table></div>
+<p class="small">Simulation: 500 games × 120 taps on exactly the prototype's rules (6×7 hex, 4 colours, rise and refill, combos and bombs); confirmed by a second 500-game run on different boards. The planner doesn't know the incoming bubbles, only how the rest rise. Ad needles not counted; 2 extra ad needles a day bring the finish ~1.5 days earlier.</p>
+<p class="small"><strong>Skill ceiling and rebalance:</strong> on the old rules (combo 2 points per bubble, steps 300 / 750 / 1,300 / 1,900 / 2,500) the planner scored ~69 a needle and finished on ~day 7.4. With the new rules it's ~day 8.4. Pushing it later is only possible by making planning pay almost nothing, which goes against "the choice matters".</p>
+</section>
+
+<section>
+<h2>7. Ads</h2>
+<ul>
+<li>"Watch an ad, +1 needle" twice a day. Progress is not sold, only sped up.</li>
+<li>Needles can't be bought with coins or real money.</li>
+</ul>
+</section>
+
+<section>
+<h2>8. Screen and feel</h2>
+<ul>
+<li><strong>Layout (top to bottom):</strong> title, coins and days left → points and the 5-step bar → board (all remaining height) → needle counter, "Level 231 · win · +1 needle" button, ad button.</li>
+<li><strong>Preview:</strong> holding a bubble grows and lights up its chain while the other bubbles clearly fade, with "8 bubbles · +64" above it (the label stays inside the board). Lifting the finger pops it; sliding to another bubble moves the preview.</li>
+<li><strong>Draw mode:</strong> a trail in the bubble's colour with a white edge follows the finger, with a glowing dot at its tip. Each added bubble raises the pitch with a short haptic; undo lowers it. The pop runs bubble by bubble in drawing order.</li>
+<li><strong>Pop effects:</strong> a shock ring, droplets and a sparkle on every bubble; points fly to the score as glowing orbs and the score bumps. On 10+ chains and bombs the board briefly zooms and flashes white.</li>
+<li><strong>Living board:</strong> bubbles gently wobble with a rotating soap-film rainbow rim; slow light rays and drifting small bubbles in the background. Sparks orbit the bomb; a shine runs along the bar and a reward icon bursts when it unlocks.</li>
+<li><strong>Pop:</strong> bubbles burst in waves outward from the touch; each pop's pitch is a little higher than the last, coloured droplets spray.</li>
+<li><strong>Rise:</strong> the rest spring upward, new ones grow in from the bottom.</li>
+<li><strong>No needles:</strong> bubbles fade slightly, "Win a level to get a needle" shows at the bottom.</li>
+<li><strong>First open:</strong> a 3-step intro: each level = 1 needle → touch, same colours pop in a chain → bigger chains multiply points, 7+ combos and 8+ bombs.</li>
+<li><strong>Combo:</strong> each wave pops at a higher pitch than the last; "Combo!", "Combo ×2!", "Super combo ×3!" grow on screen.</li>
+<li><strong>Edge bubbles:</strong> on 6+ chains, bombs and every combo wave, bubbles spray in from all four board edges and the edges glow. Bigger chains and later waves send more and bigger bubbles (up to 70).</li>
+<li><strong>Bomb bubble:</strong> gold with a spinning star inside, pulsing; the preview reads "Bomb · 7 bubbles · +49".</li>
+<li><strong>Event end:</strong> unused needles are removed; in the last 24 hours home shows a "use your needles" reminder.</li>
+</ul>
+</section>
+
+<section>
+<h2>9. Art and audio</h2>
+<ul>
+<li>Bubble: 4 colour variants of the game's soap bubble (<code>SoapBubble</code>) with a glossy highlight and thin white rim. Drawn in CSS in the prototype.</li>
+<li>Coin bubble: the coin icon (<code>Progression_Icon_Coin</code>) inside the bubble.</li>
+<li>Needle icon (new), blue-gold panels, Baloo font.</li>
+<li>Grand prize: Foam profile frame (<code>ProfileFrames/AnimatedLaundry/Frame_BubbleBlue</code>, exists).</li>
+<li>Audio: press, chain pops (rising pitch), rise, reward chime. Haptics: short on small chains, long on mega chains.</li>
+</ul>
+</section>
+
+<section>
+<h2>10. Analytics</h2>
+<ul>
+<li>Needles earned (level / ad) and spent; per tap: chain length, points, the biggest group on the board (did the player pick the best?).</li>
+<li>Preview-then-change rate (finger slid to another bubble).</li>
+<li>Draw mode: share of players using it, line length / full group size, combo rate after a drawn line (vs Tap), lines released under 3.</li>
+<li>Combo wave distribution; bombs made and used (after how many needles, how many left unused at the end).</li>
+<li>Milestone rewards and the reached-step distribution; coins from coin bubbles.</li>
+<li>New levels per day and D1/D3 during the event; event vs no-event group comparison (A/B).</li>
+</ul>
+</section>
+
+<section>
+<h2>Decisions</h2>
+<ol>
+<li>Needles only from new levels cleared from where the player is, 1 per level; 2 extra a day from ads.</li>
+<li>Points = chain length squared.</li>
+<li>6×7 hex board, 4 colours; remaining bubbles rise, new ones refill from the bottom.</li>
+<li>5 steps: 250 / 600 / 1,050 / 1,550 / 2,050; grand prize a permanent Foam frame + 200 coins.</li>
+<li>Hold to preview, release to pop.</li>
+<li>Combo: 7+ groups made by the rise pop by themselves, up to 3 waves, 1 point per bubble.</li>
+<li>Bomb: an 8+ chain leaves a bomb; the player uses it by touching it, popping it and its 6 neighbours.</li>
+<li>12 days; leftover needles are removed at the end.</li>
+<li>Unlock: after clearing level 15.</li>
+<li>The board is fully random for every player.</li>
+</ol>
+<h2>Open decisions</h2>
+<ol>
+<li>Calendar: which events run at the same time? <span class="tag x">open</span></li>
+<li>Draw mode: which mode is the default, is the choice remembered, is it shown in the first-open intro? Simulation shows it doesn't raise the score, so this can be decided on feel and preference. <span class="tag x">open</span></li>
+</ol>
+</section>
+</div>
+</body>
+</html>

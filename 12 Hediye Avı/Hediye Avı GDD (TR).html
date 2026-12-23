@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hediye Avı GDD</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column, same visual system as the other event GDDs; wide tables scroll inside their own box. */
+:root{
+  --bg:#f4f6f5; --panel:#ffffff; --fg:#17231f; --muted:#5b6b65; --line:#d8e2de;
+  --accent:#2d7a5a; --ok:#2f8a5f; --warn:#b5631f; --bad:#b23a3a;
+  --display:'Manrope',system-ui,sans-serif; --body:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0e1513;--panel:#15211d;--fg:#e2ece8;--muted:#98aaa3;--line:#25352f;--accent:#6cc79f;--ok:#5cc490;--warn:#e8a25e;--bad:#ec8a8a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1513;--panel:#15211d;--fg:#e2ece8;--muted:#98aaa3;--line:#25352f;--accent:#6cc79f;--ok:#5cc490;--warn:#e8a25e;--bad:#ec8a8a;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.55}
+.wrap{max-width:900px;margin:0 auto;padding-block:28px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:34px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:clamp(26px,5vw,36px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:22px;font-weight:800}
+h3{font-size:16px;font-weight:600}
+p{margin:0;max-width:72ch}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+header,section{display:flex;flex-direction:column;gap:12px}
+ul,ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;max-width:74ch}
+.tag{display:inline-block;font-family:var(--mono);font-size:11px;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:999px;border:1px solid var(--line);color:var(--muted);margin-right:6px;vertical-align:1px;white-space:nowrap}
+.tag.x{color:var(--bad);border-color:var(--bad)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 10px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font-size:12px;color:var(--muted);font-weight:600}
+td.n,th.n{text-align:right;white-space:nowrap}
+.small{font-size:13px;color:var(--muted)}
+code{font-family:var(--mono);font-size:.9em;overflow-wrap:anywhere}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.flow .s{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:4px;min-width:0}.flow .s b{font-family:var(--display);font-size:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<span class="eyebrow">Cleaner Quest · GDD · Etkinlik</span>
+<h1>Hediye Avı</h1>
+<p>Gece kar yağdı, mahallenin hediyeleri karın altında kaldı. Kaldığı yerden her yeni bölümü geçen oyuncu <strong>4 kürek</strong> kazanır. Etkinlik ekranında 6×7 kar yığını var; altında 6 eşya saklı. Her kürek bir yığını kazar: boşsa ✕ çıkar, bir eşyaya denk gelirse kare o eşyanın rengine boyanır. Oyuncu isabetin yanlarını kazıp eşyanın yönünü bulur, eşyanın bütün karelerini bulunca resmi ortaya çıkar ve yıldızlar ödül çubuğuna uçar. Kısacası <strong>amiral battı</strong>.</p>
+<p class="small">Prototip: <code>10 Yeni Prototipler/Hediye Avı - prototip.html</code> (tarayıcıda açılır; kaynak <code>ga/liveops-proto/src/kazi.html</code>). Süre: 12 gün. Açılış bölümü: karar bekliyor.</p>
+</header>
+
+<section>
+<h2>1. Tasarım ilkeleri</h2>
+<ul>
+<li><strong>Hak bölümden, karar oyuncudan.</strong> Bölüm kürek kazandırır. Her kürekte oyuncu gerçek bir karar verir: nereyi kazayım? Bir isabetten sonra: yönü sağ mı, aşağı mı?</li>
+<li><strong>Kaldığın yerden.</strong> Kürek sadece ilk kez geçilen yeni bölümlerden gelir. Eski bölümlere dönmek gerekmez; tekrar oynanan ya da kaybedilen bölüm kürek vermez.</li>
+<li><strong>Herkesin bildiği kural.</strong> Amiral battıyı herkes bilir: ıska, isabet, batır. Üstteki listede her eşyanın boyu çizili olduğu için oyuncu neyi aradığını görür. Oyuncu durursa ekranda bir el en olası kareyi gösterir.</li>
+<li><strong>İlk ödül ilk oturumda.</strong> İlk eşik 4 yıldız: hediye küreklerle ve 1 bölümle oyuncuların büyük çoğunluğu alır.</li>
+<li><strong>Kedi gömülmez, çamaşır yıkanmaz.</strong> Kazılan şey karın altındaki hediyeler; hiçbir evcil hayvan ganimet değildir. Mini oyunda çamaşır işi yoktur.</li>
+<li><strong>Var olan mini oyunlardan farklı.</strong> Oyundaki mini oyunlar (Carpet Care, Tray Triples, Grid, Physics, Yarn Studio) ovma, eşleştirme, birleştirme ve ip çözme üzerine. Gizli eşya bulma oyunda yok.</li>
+<li><strong>Tek ekran:</strong> başlık, ödül çubuğu, eşya listesi, kar alanı ve düğmeler kaydırmadan bir telefon ekranına sığar (375×667 dahil).</li>
+</ul>
+</section>
+
+<section>
+<h2>2. Temel döngü</h2>
+<div class="flow">
+<div class="s"><span class="small">1</span><b>Bölüm kazan</b><span>+4 kürek</span></div>
+<div class="s"><span class="small">2</span><b>Kaz</b><span>1 kürek: bir kar yığını</span></div>
+<div class="s"><span class="small">3</span><b>Isabet</b><span>Kare eşyanın rengine boyanır</span></div>
+<div class="s"><span class="small">4</span><b>Yönünü bul</b><span>Yanlarını kaz, bütün kareleri bul</span></div>
+<div class="s"><span class="small">5</span><b>Hediye çıkar</b><span>Resim belirir, yıldızlar çubuğa uçar</span></div>
+</div>
+</section>
+
+<section>
+<h2>3. Alan</h2>
+<ul>
+<li><strong>6 sütun × 7 sıra</strong>, 42 kar yığını. Altında 6 eşya var, toplam 16 kare; geri kalan 26 kare boş.</li>
+<li><strong>Kazmak:</strong> bir yığına dokunmak 1 kürek harcar. Kürek yoksa bir şey olmaz, "Bölüm kazan" düğmesi atmaya başlar.</li>
+<li><strong>Iska:</strong> karede ✕ kalır.</li>
+<li><strong>İsabet:</strong> kare eşyanın rengine boyanır ve eşyanın küçük simgesi görünür. Eşyanın hangi parçası olduğu ve hangi yöne uzandığı görünmez.</li>
+<li><strong>Eşya bulununca:</strong> bütün kareleri kazılan eşyanın resmi o karelerin üstünde ışıkla belirir ve orada kalır. Yıldızlar (coinli eşyalarda coin de) uçar.</li>
+<li><strong>Alan bitince:</strong> 6 eşyanın hepsi bulununca kalan yığınlar dalga gibi kendiliğinden açılır, "Hepsini buldun!" kutlaması ve <strong>+5 yıldız</strong>. Ardından yeni bir alan gelir (yeni dizilim). Ortalama oyuncu bir alanı ~34 kürekte bitirir; etkinlik boyunca ~7 alan.</li>
+<li>Eşyaların yeri her alanda rastgele; birbirine değebilirler ama üst üste binmezler.</li>
+</ul>
+</section>
+
+<section>
+<h2>4. Eşyalar</h2>
+<div class="box"><table>
+<tr><th>Eşya</th><th class="n">Boy</th><th>Yön</th><th>Renk</th><th class="n">Yıldız</th><th class="n">Coin</th></tr>
+<tr><td>Coin kulesi (×2)</td><td class="n">1×1</td><td>—</td><td>altın sarı</td><td class="n">1</td><td class="n">5</td></tr>
+<tr><td>Kedi oyuncakları</td><td class="n">2×1</td><td>yatay ya da dikey</td><td>pembe</td><td class="n">3</td><td class="n">—</td></tr>
+<tr><td>Coin yığını</td><td class="n">2×1</td><td>yatay ya da dikey</td><td>turuncu</td><td class="n">3</td><td class="n">15</td></tr>
+<tr><td>Hediye kutusu</td><td class="n">2×2</td><td>—</td><td>kırmızı</td><td class="n">5</td><td class="n">—</td></tr>
+<tr><td>Dev hediye</td><td class="n">3×2</td><td>yatay ya da dikey</td><td>mavi</td><td class="n">8</td><td class="n">—</td></tr>
+</table></div>
+<ul>
+<li><strong>Eşya listesi</strong> (alanın üstünde): her eşyanın simgesi, boyu (renkli küçük kareler) ve yıldızı. Bulunan eşyaya yeşil tik konur. Oyuncu "dev hediye 3×2, hâlâ bulunmadı" diye bakıp boş kalan geniş bölgeleri dener.</li>
+<li>Dikey yatan eşyanın resmi 90° döner ve dikey dikdörtgeni doldurur.</li>
+</ul>
+</section>
+
+<section>
+<h2>5. Ödül çubuğu</h2>
+<div class="box"><table>
+<tr><th>Eşik</th><th class="n">Yıldız</th><th>Ödül</th><th class="n">Bölüm*</th><th class="n">Gün**</th></tr>
+<tr><td>1</td><td class="n">4</td><td>50 coin</td><td class="n">1</td><td class="n">1</td></tr>
+<tr><td>2</td><td class="n">35</td><td>1 Kahve</td><td class="n">10</td><td class="n">2</td></tr>
+<tr><td>3</td><td class="n">80</td><td>100 coin</td><td class="n">26</td><td class="n">6</td></tr>
+<tr><td>4</td><td class="n">125</td><td>1 Care Pod</td><td class="n">41</td><td class="n">9</td></tr>
+<tr><td>5</td><td class="n">170</td><td><strong>Büyük ödül:</strong> kalıcı Kış çerçevesi + 200 coin</td><td class="n">54</td><td class="n">11</td></tr>
+</table></div>
+<p class="small">* Etkinlik açıldıktan sonra gereken bölüm, ortalama oyuncu, medyan. ** Günde 5 bölüm oynayan için.</p>
+<h3>İlk ödül ne zaman gelir?</h3>
+<div class="box"><table>
+<tr><th>Kazılan kürek (4 yıldıza ulaşanlar)</th><th class="n">Ortalama</th><th class="n">İyi</th></tr>
+<tr><td>8 (sadece hediye kürekler)</td><td class="n">%34</td><td class="n">%46</td></tr>
+<tr><td>12 (hediye + 1 bölüm)</td><td class="n">%83</td><td class="n">%94</td></tr>
+<tr><td>16 (hediye + 2 bölüm)</td><td class="n">%99</td><td class="n">%100</td></tr>
+</table></div>
+<p class="small">Ekonomi bütçesi: çubuğun tamamı ~650 coin karşılığı (güçlendiriciler tekli satış fiyatıyla: Kahve 120, Care Pod 180); coinli eşyalardan ~180 coin daha. Ortalama oyuncu için yeni bölüm başına ~14 coin. Normal oyun bölüm başına ~73 coin verir.</p>
+</section>
+
+<section>
+<h2>6. Tempo hedefi ve simülasyon</h2>
+<p>Hedef: günde 5 bölüm oynayan ortalama oyuncu son ödülü 12 günlük etkinliğin ~11. gününde alsın; isabetlerin yanını kazmayan oyuncu son ödüle yetişmesin.</p>
+<div class="box"><table>
+<tr><th>Oyuncu (günde 5 bölüm, 248 kürek)</th><th class="n">Alan başına kürek</th><th class="n">Yıldız / kürek</th><th class="n">Etkinlikte yıldız</th><th class="n">Son ödülü alan</th></tr>
+<tr><td>Rastgele: hep rastgele bir yığını kazar</td><td class="n">40,6</td><td class="n">0,64</td><td class="n">~156</td><td class="n">%0 (4/5 ödül)</td></tr>
+<tr><td>Avcı: isabet olunca yanlarını kazar, yoksa rastgele</td><td class="n">35,2</td><td class="n">0,74</td><td class="n">~182</td><td class="n">%88</td></tr>
+<tr><td>Ortalama: kazışlarının %60'ında olasılığı en yüksek kareyi seçer, gerisinde avcı gibi oynar</td><td class="n">33,7</td><td class="n">0,77</td><td class="n">~186</td><td class="n">%99</td></tr>
+<tr><td>İyi: her eşyanın hâlâ mümkün yerlerini sayar, en çok örtülen kareyi kazar</td><td class="n">33,8</td><td class="n">0,77</td><td class="n">~188</td><td class="n">%98</td></tr>
+</table></div>
+<div class="box"><table>
+<tr><th>Oyuncu (ortalama)</th><th class="n">12 günde kürek</th><th class="n">Yıldız</th><th class="n">Ödül</th><th>Son ödül</th></tr>
+<tr><td>Günde 2 bölüm</td><td class="n">104</td><td class="n">~78</td><td class="n">2/5</td><td>—</td></tr>
+<tr><td>Günde 3 bölüm</td><td class="n">152</td><td class="n">~117</td><td class="n">3/5</td><td>—</td></tr>
+<tr><td>Günde 5 bölüm</td><td class="n">248</td><td class="n">~186</td><td class="n">5/5</td><td>~11. gün</td></tr>
+<tr><td>Günde 10 bölüm</td><td class="n">488</td><td class="n">~369</td><td class="n">5/5</td><td>~6. gün</td></tr>
+</table></div>
+<p class="small">Simülasyon: 300 etkinlik × oyuncu tipi, prototiple aynı kurallar (6×7 alan, 6 eşya, uzun eşyalar döner, alan bonusu +5, 8 hediye kürek + bölüm başına 4). Reklam kürekleri hesaba katılmadı; günde 2 reklam (+8 kürek) son ödülü ~8. güne çeker. Prototip tarayıcıda bir botla 12 gün baştan sona oynandı: hata yok, beş ödül alındı. Betikler: <code>sim_kazi2.py</code>, <code>sim_kazi2_gdd.py</code>. Sınır: gerçek oyuncunun ıska ve isabetleri ne kadar iyi okuyacağı tahmin; ölçümle doğrulanmalı.</p>
+<p class="small"><strong>Beceri farkı:</strong> rastgele kazanla ortalama oyuncu arasında %20 fark var; fark neredeyse tamamen "isabetin yanını kaz" alışkanlığından geliyor. Olasılık hesaplayan oyuncu ortalamadan ölçülebilir şekilde iyi değil: aramanın kendisi şansa dayalı. İlk hal (pati izi sayılı Kedi Hazinesi) farkı %70'e çıkarıyordu ama saf amiral battı değildi; bkz. "Karar bekleyenler".</p>
+</section>
+
+<section>
+<h2>7. Reklam</h2>
+<ul>
+<li>Günde 2 kez "reklam izle, +4 kürek". İlerleme satılmaz, sadece hızlanır.</li>
+<li>Kürek coinle ya da gerçek parayla satılmaz.</li>
+</ul>
+</section>
+
+<section>
+<h2>8. Ekran ve his</h2>
+<ul>
+<li><strong>Ekran (yukarıdan aşağı):</strong> başlık, coin ve kalan gün → yıldız ve 5 ödüllü çubuk → eşya listesi ve "Alan N" sayacı → kar alanı (kalan bütün yükseklik) → kürek sayacı, "Bölüm 231 · kazan · +4 kürek" düğmesi, reklam düğmesi.</li>
+<li><strong>Kar alanı:</strong> açık mavi gökyüzünden beyaza geçen zemin, üstünde sürekli kar yağar. Yığınlar yumuşak beyaz tümsekler, ara ara üstlerinde bir parıltı belirir.</li>
+<li><strong>İlk açılış:</strong> tek ekran: üstte hediye kutusu, dev hediye ve coin yığını; altında üç adım (Bölüm kazan +4 kürek → Kara dokun, kaz → İsabet! Yanlarını kaz, hediyeyi bul) ve büyük ödülün önizlemesi. Kurallar "?" düğmesinde.</li>
+<li><strong>Kazma:</strong> kürek kar yığınına girip çıkar, kar parçacıkları saçılır, kısa bir hışırtı sesi ve titreşim.</li>
+<li><strong>Iska:</strong> yığın koyu bir çukura döner, ortasında ✕. İlk ıskada "Iska: burada bir şey yok. Başka bir yere kaz" yazısı.</li>
+<li><strong>İsabet:</strong> kare eşyanın rengiyle dolar, beyaz kenar ve parlama, küçük simge; "İsabet!" yazısı yukarı uçar. İlk isabette "İsabet! Hediye kutusu 2×2: yanlarını kaz" yazısı.</li>
+<li><strong>Eşya bulununca:</strong> eşyanın resmi karelerin üstünde dönen ışık hüzmeleriyle belirir, şok halkası ve kıvılcımlar; büyük eşyada (2×2 ve 3×2) alan sarsılır, konfeti; dev hediyede "Dev hediye!" yazısı. Listede eşyanın kutusu zıplar ve tiklenir.</li>
+<li><strong>El ipucu:</strong> oyuncu birkaç saniye bir şey yapmazsa (ilk 3 seferde ~2 saniye, sonra ~7) el, olasılığı en yüksek kareye dokunur: "İsabetin yanını kaz" ya da "Buraya kaz". Kürek bittiyse "Bölüm kazan" düğmesini gösterir.</li>
+<li><strong>Etkinlik bitince:</strong> özet penceresi (yıldız, ödül sayısı, bulunan eşya, biten alan). Kullanılmayan kürekler silinir; son 24 saatte ana ekranda "küreklerini kullan" uyarısı çıkar.</li>
+</ul>
+</section>
+
+<section>
+<h2>9. Sanat ve ses</h2>
+<ul>
+<li><strong>Mevcut görseller:</strong> coin kulesi <code>Art/UI/DailyTasksReference/CoinStack</code>, coin yığını <code>Resources/ResultWin/CQ_Win_CoinPile</code>, kedi oyuncakları <code>Resources/MyShopDecor/DryCleaning/CatToys</code>, hediye kutusu <code>Resources/MiniGameGift/Gift_Closed</code>.</li>
+<li><strong>Büyük ödül çerçevesi:</strong> <code>Art/Characters/ProfileFrames/Frame_Plain_Lilac</code> (mevcut, "Kış çerçevesi" adıyla). Prototip için seçildi; kışa özel bir çerçeve çizilebilir.</li>
+<li><strong>Yeni çizilecekler:</strong> dev hediye (prototipte vektörle çizildi), kar yığını, kazılmış çukur, kürek simgesi, kar yağışı efekti, etkinlik simgesi.</li>
+<li><strong>Ses:</strong> kazma (kar hışırtısı), ıska (alçak ton), isabet (yükselen ton), eşya bulma arpeji (büyük eşyada daha uzun), alan bitirme arpeji, ödül çanı. Titreşim: kazmada kısa, büyük eşyada üçlü.</li>
+</ul>
+</section>
+
+<section>
+<h2>10. Ölçüm</h2>
+<ul>
+<li>Kürek kazanma (bölüm / reklam) ve harcama; etkinlik bitince kullanılmadan kalan kürek.</li>
+<li>Her kazış: ıska ya da isabet, kazılan karenin ilk isabetten sonra komşu olup olmadığı (oyuncu amiral battı mantığını kullanıyor mu?).</li>
+<li>Eşya başına kürek: ilk isabetten eşyanın bulunmasına kadar geçen kürek sayısı, eşya ve yön bazında.</li>
+<li>Alan başına kürek ve etkinlikte biten alan sayısı.</li>
+<li>İlk ödülün etkinlik açıldıktan kaç bölüm sonra alındığı; ulaşılan eşik dağılımı; coinli eşyalardan gelen coin.</li>
+<li>El ipucu: kaç kez göründü, gösterilen kare kazıldı mı; ipucu oranı ilk alandan sonra düşüyor mu?</li>
+<li>Etkinlik süresince günlük yeni bölüm sayısı ve D1/D3; etkinliği gören ve görmeyen grup karşılaştırması (A/B).</li>
+</ul>
+</section>
+
+<section>
+<h2>Verilen kararlar</h2>
+<ol>
+<li>Amiral battı kuralları: ıska ✕, isabet sadece eşyanın rengini ve simgesini gösterir; parça, kesik çizgi ya da yakınlık sayısı yok. Eşyanın resmi bütün kareleri bulununca çıkar.</li>
+<li>Tema: karın altındaki hediyeler. Kedi ya da evcil hayvan gömülmez (ilk hal "Kedi Hazinesi" bu yüzden elendi).</li>
+<li>Kürek sadece kaldığın yerden geçilen yeni bölümlerden: bölüm başına 4; etkinlik başında 8 hediye; reklamla günde 2 kez +4.</li>
+<li>Alan 6×7, 6 eşya (16 kare); uzun eşyalar yatay ya da dikey; alan bitince +5 ve yeni alan.</li>
+<li>5 eşik: 4 / 35 / 80 / 125 / 170 yıldız; ilk ödül ilk oturumda. Büyük ödül kalıcı Kış çerçevesi + 200 coin.</li>
+<li>Süre 12 gün; etkinlik bitince kalan kürekler silinir.</li>
+</ol>
+<h2>Karar bekleyenler</h2>
+<ol>
+<li><strong>Takvim:</strong> kar teması Aralık–Ocak için. Yılbaşı Yolu ile aynı dönemde mi, ardından mı? Yaz için aynı kurallarla "kumsalda hazine" görünümü yapılabilir. <span class="tag x">karar bekliyor</span></li>
+<li><strong>Açılış bölümü:</strong> Köpük Zinciri 15. bölümde açılıyor; Hediye Avı da 15. bölümde mi? <span class="tag x">karar bekliyor</span></li>
+<li><strong>Yardımcı ipucu:</strong> saf amiral battıda beceri farkı %20. Daha derin bir seçim istenirse seyrek bir yardım eklenebilir (ör. alan başına 1 "radar": 3×3 bölgede kaç parça olduğunu söyler). Pati izi sayılı ilk hal farkı %70'e çıkarıyordu ama oyunu mayın tarlasına yaklaştırıyordu. <span class="tag x">karar bekliyor</span></li>
+<li><strong>Çerçeve:</strong> mevcut lila çerçeve mi, kışa özel yeni çerçeve mi? <span class="tag x">karar bekliyor</span></li>
+</ol>
+</section>
+</div>
+</body>
+</html>

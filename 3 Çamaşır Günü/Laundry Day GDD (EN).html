@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laundry Day GDD</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column, same visual system as the 0.2.10 reports; wide tables scroll inside their own box. */
+:root{
+  --bg:#f4f6f5; --panel:#ffffff; --fg:#17231f; --muted:#5b6b65; --line:#d8e2de;
+  --accent:#2d7a5a; --ok:#2f8a5f; --warn:#b5631f; --bad:#b23a3a;
+  --display:'Manrope',system-ui,sans-serif; --body:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0e1513;--panel:#15211d;--fg:#e2ece8;--muted:#98aaa3;--line:#25352f;--accent:#6cc79f;--ok:#5cc490;--warn:#e8a25e;--bad:#ec8a8a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1513;--panel:#15211d;--fg:#e2ece8;--muted:#98aaa3;--line:#25352f;--accent:#6cc79f;--ok:#5cc490;--warn:#e8a25e;--bad:#ec8a8a;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.55}
+.wrap{max-width:900px;margin:0 auto;padding-block:28px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:34px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:clamp(26px,5vw,36px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:22px;font-weight:800}
+h3{font-size:16px;font-weight:600}
+p{margin:0;max-width:72ch}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+header,section{display:flex;flex-direction:column;gap:12px}
+.key{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.key .c{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.key .c.w{border-top-color:var(--warn)} .key .c.x{border-top-color:var(--bad)}
+.key .v{font-family:var(--display);font-weight:800;font-size:24px;font-variant-numeric:tabular-nums}
+.key .k{font-size:13px;color:var(--muted)}
+ul,ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;max-width:74ch}
+.tag{display:inline-block;font-family:var(--mono);font-size:11px;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:999px;border:1px solid var(--line);color:var(--muted);margin-right:6px;vertical-align:1px;white-space:nowrap}
+.tag.m{color:var(--ok);border-color:var(--ok)} .tag.i{color:var(--warn);border-color:var(--warn)} .tag.x{color:var(--bad);border-color:var(--bad)}
+.note{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--warn);border-radius:8px;padding:12px 14px;max-width:74ch;display:flex;flex-direction:column;gap:6px}
+.note.x{border-left-color:var(--bad)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 10px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font-size:12px;color:var(--muted);font-weight:600}
+td.n,th.n{text-align:right;white-space:nowrap}
+.small{font-size:13px;color:var(--muted)}
+nav ol{flex-direction:row;flex-wrap:wrap;gap:6px 16px;padding-left:18px;font-size:14px}
+nav a{color:var(--accent)}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+code{font-family:var(--mono);font-size:.9em}
+footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.flow .s{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:4px;min-width:0}.flow .s b{font-family:var(--display);font-size:20px}.open{border-left-color:var(--accent)}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+<header>
+<span class="eyebrow">Cleaner Quest · GDD · Event</span>
+<h1>Laundry Day</h1>
+<p>Every new level earns a dirty basket. The basket goes into the machine and the player doses the detergent with one touch: hold, release on the target line. The better the dose, the more points; points fill the event bar and unlock rewards at milestones.</p>
+<p class="small">Prototype: <code>ga/Çamaşır Günü.html</code> (opens in a browser). Length: 7 days.</p>
+</header>
+
+<section>
+<h2>1. Design principle</h2>
+<p><strong>Event moves are earned only by playing levels; everything in the event spends a move.</strong> The only way to progress in the event is to play new levels. The event is not a game of its own; it is the reward for playing.</p>
+</section>
+
+<section>
+<h2>2. Core loop</h2>
+<div class="flow">
+<div class="s"><span class="small">1</span><b>Win a level</b><span>+1 basket</span></div>
+<div class="s"><span class="small">2</span><b>Load the machine</b><span>Spends 1 basket</span></div>
+<div class="s"><span class="small">3</span><b>Dose detergent</b><span>Hold, release</span></div>
+<div class="s"><span class="small">4</span><b>Score</b><span>Rewards on the bar</span></div>
+</div>
+</section>
+
+<section>
+<h2>3. Baskets (moves)</h2>
+<ul>
+<li>Every first-time level clear gives <strong>1 basket</strong>, whatever the number of happy faces.</li>
+<li>Replays and lost levels give none.</li>
+<li>Baskets can't be bought with ads or coins; they are earned only by playing.</li>
+</ul>
+</section>
+
+<section>
+<h2>4. Detergent dosing</h2>
+<p>A detergent compartment sits next to the machine, with a green target band on it.</p>
+<ul>
+<li>The player holds the button and detergent fills the compartment.</li>
+<li>Releasing inside the green band is a <strong>perfect</strong> dose.</li>
+<li>Releasing just outside it (within one band width) is <strong>close</strong>; further away is a <strong>miss</strong>.</li>
+<li>The band moves every wash. One gesture, 2–3 seconds.</li>
+<li>Too much detergent makes the machine foam over; too little leaves the laundry dull (visual feedback).</li>
+</ul>
+<div class="box"><table>
+<tr><th>Dose</th><th class="n">Normal wash</th><th class="n">Big load</th></tr>
+<tr><td>Perfect</td><td class="n">15</td><td class="n">30</td></tr>
+<tr><td>Close</td><td class="n">4</td><td class="n">8</td></tr>
+<tr><td>Miss</td><td class="n">1</td><td class="n">2</td></tr>
+</table></div>
+<p class="small">Formula: base 10 × dose share (perfect 1, close 0.4, miss 0.1). All compartments perfect = ×1.5. A big load has two compartments; points are their average, ×2.</p>
+</section>
+
+<section>
+<h2>5. Big load</h2>
+<p>Every 10th wash is a <strong>big load</strong>. It isn't tied to a venue or an order; it is simply a more valuable wash that breaks the rhythm.</p>
+<ul>
+<li>A second compartment is added: softener. The two are dosed in turn.</li>
+<li>The target band is narrower; points ×2.</li>
+<li>The top of the screen shows "next big load in X washes", a close goal for the player.</li>
+</ul>
+</section>
+
+<section>
+<h2>6. Reward bar</h2>
+<p>Steps come roughly every 5 new levels.</p>
+<div class="box"><table>
+<tr><th>Step</th><th class="n">Points</th><th>Reward</th><th class="n">New levels needed (average / perfect)</th></tr>
+<tr><td>1</td><td class="n">40</td><td>100 coins</td><td class="n">3 / 3</td></tr>
+<tr><td>2</td><td class="n">100</td><td>1 Coffee</td><td class="n">8 / 7</td></tr>
+<tr><td>3</td><td class="n">165</td><td>15 min unlimited lives</td><td class="n">13 / 10</td></tr>
+<tr><td>4</td><td class="n">230</td><td>250 coins</td><td class="n">18 / 15</td></tr>
+<tr><td>5</td><td class="n">300</td><td>1 Care Pod</td><td class="n">23 / 19</td></tr>
+<tr><td>6</td><td class="n">380</td><td><strong>Grand prize:</strong> permanent gold machine skin + 400 coins + 1 Quick Wash + 30 min unlimited lives</td><td class="n">30 / 24</td></tr>
+</table></div>
+<p class="small">Economy budget: the full bar is worth ~1,290 coins (boosters at their single-buy price: Coffee 120, Care Pod 180, Quick Wash 240; unlimited lives not counted), about 43 per new level. Normal play pays ~73 coins a level. The previous version was ~2,970 (~99 a level); it was cut so that events running at the same time don't inflate coins.</p>
+</section>
+
+<section>
+<h2>7. Pacing target</h2>
+<p>Target: a player doing 5 levels a day finishes the bar on about day 6 of the 7-day event. Skill matters by ~25%: a precise doser finishes in 24 new levels, an average player in 30.</p>
+<div class="box"><table>
+<tr><th>Player</th><th>Day 1</th><th>Day 3</th><th>Day 7</th><th>Finishes</th></tr>
+<tr><td>2 levels/day</td><td>0/6</td><td>1/6</td><td>3/6</td><td>—</td></tr>
+<tr><td>5 levels/day</td><td>1/6</td><td>3/6</td><td>6/6</td><td>~day 6</td></tr>
+<tr><td>10 levels/day</td><td>2/6</td><td>6/6</td><td>6/6</td><td>~day 3</td></tr>
+</table></div>
+<p class="small">Simulation assumptions: 80% perfect doses on normal washes, 65% per compartment on big loads; first-try loss 1.6% (measured, levels 1–50). Replace the perfect-dose rate with the team playtest figure; widen or narrow the band if needed.</p>
+</section>
+
+<section>
+<h2>8. Unlock, calendar and screens</h2>
+<ul>
+<li><strong>Unlock:</strong> after clearing level 15 (same as Holiday Route). The two events never run together.</li>
+<li><strong>Calendar:</strong> planned for January, after the holidays. <span class="tag x">open</span></li>
+<li><strong>Home:</strong> event icon with the basket count.</li>
+<li><strong>Level end:</strong> a "+1 🧺" moment.</li>
+<li><strong>Event screen:</strong> reward bar and big-load strip on top, machine and compartments in the middle, "Hold to pour" button at the bottom.</li>
+<li><strong>Event end:</strong> leftover baskets are removed; in the last 24 hours home shows a "wash your baskets" reminder.</li>
+</ul>
+</section>
+
+<section>
+<h2>9. Art and audio</h2>
+<ul>
+<li>Machine (the existing washer art can be reused), detergent and softener compartments, target band, foam effect.</li>
+<li>Big-load strip and a full-basket image.</li>
+<li>Grand prize: gold machine skin (a permanent cosmetic for the washer in the main shop).</li>
+<li>Audio: pour, release click, perfect-dose chime, drum spin, reward.</li>
+</ul>
+</section>
+
+<section>
+<h2>10. Analytics</h2>
+<ul>
+<li>Baskets earned and spent; each wash's dose result (perfect / close / miss, big load or not).</li>
+<li>Perfect-dose rate (to tune the band width), milestone rewards.</li>
+<li>Levels per day and D1/D3 during the event; event vs no-event group comparison (A/B).</li>
+</ul>
+</section>
+
+<section>
+<h2>Decisions</h2>
+<ol>
+<li>Baskets can't be bought with ads or coins; only by playing.</li>
+<li>Unlock: after clearing level 15.</li>
+<li>Grand prize: a permanent cosmetic (gold machine skin), 400 coins, 1 Quick Wash and 30 min unlimited lives. The value is in the cosmetic; the coin share is kept small for the economy budget.</li>
+<li>Next to Win Streak, at most one big event runs at a time.</li>
+</ol>
+<h2>Open decisions</h2>
+<ol>
+<li>Calendar: January, after Holiday Route?</li>
+</ol>
+</section>
+</div>
+</body>
+</html>

@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boya Seli GDD</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column, same visual system as the other event GDDs; wide tables scroll inside their own box. */
+:root{
+  --bg:#f4f6f5; --panel:#ffffff; --fg:#17231f; --muted:#5b6b65; --line:#d8e2de;
+  --accent:#2d7a5a; --ok:#2f8a5f; --warn:#b5631f; --bad:#b23a3a;
+  --display:'Manrope',system-ui,sans-serif; --body:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0e1513;--panel:#15211d;--fg:#e2ece8;--muted:#98aaa3;--line:#25352f;--accent:#6cc79f;--ok:#5cc490;--warn:#e8a25e;--bad:#ec8a8a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1513;--panel:#15211d;--fg:#e2ece8;--muted:#98aaa3;--line:#25352f;--accent:#6cc79f;--ok:#5cc490;--warn:#e8a25e;--bad:#ec8a8a;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.55}
+.wrap{max-width:900px;margin:0 auto;padding-block:28px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:34px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:clamp(26px,5vw,36px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:22px;font-weight:800}
+h3{font-size:16px;font-weight:600}
+p{margin:0;max-width:72ch}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+header,section{display:flex;flex-direction:column;gap:12px}
+ul,ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;max-width:74ch}
+.tag{display:inline-block;font-family:var(--mono);font-size:11px;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:999px;border:1px solid var(--line);color:var(--muted);margin-right:6px;vertical-align:1px;white-space:nowrap}
+.tag.x{color:var(--bad);border-color:var(--bad)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 10px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font-size:12px;color:var(--muted);font-weight:600}
+td.n,th.n{text-align:right;white-space:nowrap}
+.small{font-size:13px;color:var(--muted)}
+code{font-family:var(--mono);font-size:.9em;overflow-wrap:anywhere}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.flow .s{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:4px;min-width:0}.flow .s b{font-family:var(--display);font-size:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<span class="eyebrow">Cleaner Quest · GDD · Etkinlik</span>
+<h1>Boya Seli</h1>
+<p>Kaldığı yerden her yeni bölümü geçen oyuncu <strong>2 boya kovası</strong> kazanır. Etkinlik ekranında renkli karelerden bir duvar var; oyuncunun boyası sol üst köşede başlar. Oyuncu alttan bir renk seçer: boyası o renge döner ve <strong>ona değen o renkteki bütün kareleri yutar</strong>. Yutulan karelerdeki yıldızlar ve hediyeler ödül çubuğunu doldurur; duvarın tamamı boyanınca bonus gelir ve bir sonraki, biraz daha büyük duvar başlar.</p>
+<p class="small">Prototip: <code>13 Boya Seli/Boya Seli - prototip.html</code> (tarayıcıda açılır; kaynak <code>ga/liveops-proto/src/boya.html</code>). Süre: 12 gün. Açılış bölümü: karar bekliyor.</p>
+</header>
+
+<section>
+<h2>1. Tasarım ilkeleri</h2>
+<ul>
+<li><strong>Hak bölümden, karar oyuncudan.</strong> Bölüm kova kazandırır. Her kovada oyuncu seçim yapar: hangi renk en çok kareyi yutar, hangisi hediyeye yol açar?</li>
+<li><strong>Kaldığın yerden.</strong> Kova sadece ilk kez geçilen yeni bölümlerden gelir; eski bölümlere dönmek gerekmez.</li>
+<li><strong>Küçük başla, büyü.</strong> İlk duvar 6×6 ve 3 renk; duvarlar her seferinde biraz büyür. Oyuncu kuralı küçük duvarda öğrenir.</li>
+<li><strong>Ne olacağı görünür.</strong> Boyanın kenarı beyaz çizgiyle çevrilidir; boyaya değen kareler kesik çizgilidir. "Bu rengi seçersem kesik çizgili o renkteki kareler katılır" ekrandan okunur.</li>
+<li><strong>İlk ödül ilk oturumda.</strong> İlk eşik 3 yıldız; hediye kovalar yeter.</li>
+<li><strong>Çamaşır değil, var olan mini oyun değil.</strong> Boya bir duvarı renklendirir; yıkama ya da ayıklama yok. Oyundaki mini oyunlarda (Carpet Care, Tray Triples, Grid, Physics, Yarn Studio) alan boyama yok. Köpük Zinciri'nden farkı: orada bir gruba dokunup patlatılır, burada tek bir büyüyen alan var ve her seçim onun rengini değiştirir.</li>
+<li><strong>Tek ekran:</strong> başlık, ödül çubuğu, duvar, ilerleme çubuğu ve kovalar kaydırmadan bir telefon ekranına sığar (375×667 dahil).</li>
+</ul>
+</section>
+
+<section>
+<h2>2. Temel döngü</h2>
+<div class="flow">
+<div class="s"><span class="small">1</span><b>Bölüm kazan</b><span>+2 boya kovası</span></div>
+<div class="s"><span class="small">2</span><b>Renk seç</b><span>1 kova: boyan o renge döner</span></div>
+<div class="s"><span class="small">3</span><b>Boya yayılır</b><span>Değdiği o renkteki kareler katılır</span></div>
+<div class="s"><span class="small">4</span><b>Yıldız</b><span>Yutulan yıldız ve hediyeler çubuğa uçar</span></div>
+<div class="s"><span class="small">5</span><b>Duvar biter</b><span>Bonus ve daha büyük yeni duvar</span></div>
+</div>
+</section>
+
+<section>
+<h2>3. Duvar ve boya</h2>
+<ul>
+<li>Duvar kare bir ızgara; her kare bir renk. Oyuncunun boyası sol üst kareden başlar ve ona değen aynı renkli kareleri baştan kapsar (en fazla duvarın %12'si; daha büyükse duvar yeniden dağıtılır).</li>
+<li><strong>Renk seçmek:</strong> alttaki kovalardan biri (1 kova). Şu anki boya rengi seçilemez (kovası soluk). Boyanın bütün kareleri yeni renge döner, sonra boyaya yan yana (köşegen değil) değen o renkteki kareler ve onlara değenler boyaya katılır.</li>
+<li><strong>Yıldız kareleri</strong> 1, <strong>hediye kareleri</strong> 3 yıldız verir; boyaya katıldıkları anda.</li>
+<li><strong>Duvar bitince:</strong> bütün kareler boyandığında duvar bonusu, "Duvar boyandı!" kutlaması ve sıradaki duvar.</li>
+<li>Kovalar sadece o duvarda kullanılan renklerden oluşur.</li>
+</ul>
+</section>
+
+<section>
+<h2>4. Duvar planı</h2>
+<div class="box"><table>
+<tr><th>Duvar</th><th class="n">Boyut</th><th class="n">Renk</th><th class="n">Yıldız / hediye karesi</th><th class="n">Duvar bonusu</th><th class="n">Ortalama kova</th></tr>
+<tr><td>1</td><td class="n">6×6</td><td class="n">3</td><td class="n">3 / 1</td><td class="n">+5</td><td class="n">4,4</td></tr>
+<tr><td>2</td><td class="n">8×8</td><td class="n">3</td><td class="n">5 / 2</td><td class="n">+7</td><td class="n">5,7</td></tr>
+<tr><td>3</td><td class="n">9×9</td><td class="n">4</td><td class="n">7 / 2</td><td class="n">+9</td><td class="n">9,1</td></tr>
+<tr><td>4</td><td class="n">10×10</td><td class="n">4</td><td class="n">8 / 3</td><td class="n">+10</td><td class="n">11,1</td></tr>
+<tr><td>5 ve sonrası</td><td class="n">10×10</td><td class="n">5</td><td class="n">8 / 3</td><td class="n">+12</td><td class="n">~16</td></tr>
+</table></div>
+<p class="small">İlk duvarlarda renkler büyük adalar halinde (bir kare %55 ihtimalle solundaki ya da üstündeki komşusunun rengini alır); büyük duvarlarda bu oran %15'e iner ve duvar daha karışık olur. Renkler: kırmızı, sarı, mavi; 3. duvardan yeşil, 5. duvardan mor eklenir.</p>
+</section>
+
+<section>
+<h2>5. Ödül çubuğu</h2>
+<div class="box"><table>
+<tr><th>Eşik</th><th class="n">Yıldız</th><th>Ödül</th><th class="n">Bölüm*</th><th class="n">Gün**</th></tr>
+<tr><td>1</td><td class="n">3</td><td>50 coin</td><td class="n">0</td><td class="n">1</td></tr>
+<tr><td>2</td><td class="n">45</td><td>1 Kahve</td><td class="n">8</td><td class="n">2</td></tr>
+<tr><td>3</td><td class="n">100</td><td>100 coin</td><td class="n">21</td><td class="n">5</td></tr>
+<tr><td>4</td><td class="n">155</td><td>1 Care Pod</td><td class="n">37</td><td class="n">8</td></tr>
+<tr><td>5</td><td class="n">205</td><td><strong>Büyük ödül:</strong> kalıcı Ressam çerçevesi + 200 coin</td><td class="n">49</td><td class="n">10</td></tr>
+</table></div>
+<p class="small">* Etkinlik açıldıktan sonra gereken bölüm, ortalama oyuncu, medyan. ** Günde 5 bölüm oynayan için. İlk eşik hediye 4 kovayla gelir.</p>
+<p class="small">Ekonomi bütçesi: çubuğun tamamı ~650 coin karşılığı (Kahve 120, Care Pod 180 tekli fiyatla). Duvarlardan coin gelmiyor; ortalama oyuncu için yeni bölüm başına ~11 coin. Normal oyun bölüm başına ~73 coin verir.</p>
+</section>
+
+<section>
+<h2>6. Tempo hedefi ve simülasyon</h2>
+<p>Hedef: günde 5 bölüm oynayan ortalama oyuncu son ödülü 12 günün ~10–11. gününde alsın; rastgele renk seçen son ödüle yetişmesin.</p>
+<div class="box"><table>
+<tr><th>Oyuncu (günde 5 bölüm, 124 kova)</th><th class="n">Yıldız / kova</th><th class="n">Etkinlikte yıldız</th><th class="n">Biten duvar</th><th class="n">Son ödül</th></tr>
+<tr><td>Rastgele: her seferinde rastgele bir renk</td><td class="n">1,27</td><td class="n">~153</td><td class="n">6,4</td><td class="n">—  (3-4 ödül)</td></tr>
+<tr><td>Ortalama: seçimlerinin %70'inde en çok kareyi (hediyeler 3 kat sayılır) yutan renk</td><td class="n">1,98</td><td class="n">~240</td><td class="n">9,4</td><td class="n">10. gün</td></tr>
+<tr><td>İyi: hep en çok yutan renk</td><td class="n">2,21</td><td class="n">~269</td><td class="n">10,4</td><td class="n">9. gün</td></tr>
+</table></div>
+<div class="box"><table>
+<tr><th>Oyuncu (ortalama)</th><th class="n">12 günde kova</th><th class="n">Yıldız</th><th class="n">Ödül</th></tr>
+<tr><td>Günde 2 bölüm</td><td class="n">52</td><td class="n">~114</td><td class="n">3/5</td></tr>
+<tr><td>Günde 3 bölüm</td><td class="n">76</td><td class="n">~153</td><td class="n">3/5 (4. eşiğe çok yakın)</td></tr>
+<tr><td>Günde 5 bölüm</td><td class="n">124</td><td class="n">~240</td><td class="n">5/5</td></tr>
+<tr><td>Günde 10 bölüm</td><td class="n">244</td><td class="n">~465</td><td class="n">5/5 (~5. gün)</td></tr>
+</table></div>
+<p class="small">Ölçüm: prototipin kendi kodu (duvar dağıtma, yayılma, yıldız ve bonus) sayfa içinde 300 etkinlik × oyuncu tipi koşturuldu; ayrıca bir bot 12 günü animasyonlarla baştan sona oynadı (JS hatası yok). Reklam kovaları sayılmadı; günde 2 reklam (+4 kova) son ödülü ~8. güne çeker. Sınır: gerçek oyuncunun "en çok yutan rengi" ne sıklıkla bulduğu tahmin.</p>
+<p class="small"><strong>Beceri farkı:</strong> rastgele ile ortalama arasında %56, ortalama ile iyi arasında %12. El ipucu en çok yutan rengi ve kaç kare yutacağını söylediği için, ipucunu bekleyen oyuncu "iyi" oyuncuya yaklaşır; bkz. "Karar bekleyenler".</p>
+</section>
+
+<section>
+<h2>7. Reklam</h2>
+<ul>
+<li>Günde 2 kez "reklam izle, +2 boya kovası". İlerleme satılmaz, sadece hızlanır.</li>
+<li>Kova coinle ya da gerçek parayla satılmaz.</li>
+</ul>
+</section>
+
+<section>
+<h2>8. Ekran ve his</h2>
+<ul>
+<li><strong>Ekran (yukarıdan aşağı):</strong> başlık, coin ve kalan gün → yıldız ve 5 ödüllü çubuk → duvar (kalan bütün yükseklik) → "Duvar N" ve boyanan yüzde çubuğu → renk kovaları → kova sayacı, "Bölüm 231 · kazan · +2 kova" düğmesi, reklam düğmesi.</li>
+<li><strong>Boya:</strong> boyalı kareler parlak ve çapraz çizgili, dış kenarları kalın beyaz çizgili; sol üst köşede bir fırça simgesi. Boyaya değen kareler kesik beyaz çizgiyle işaretli.</li>
+<li><strong>İlk açılış:</strong> tek ekran: üstte 4×4'lük bir örnek (mavi boya kırmızı seçilince kırmızı komşularını yutup büyür), altında üç adım (Bölüm kazan +2 kova → Bir renk seç: boyan o renge döner → Değdiği aynı renkler boyana katılır), "Beyaz çizgili alan senin boyan. Kesik çizgili kareler ona değiyor." cümlesi ve büyük ödülün önizlemesi.</li>
+<li><strong>Yayılma:</strong> boyanın eski kareleri önce yeni renge döner, sonra yeni kareler boyadan uzaklıklarına göre dalga dalga katılır (kare başına zıplama ve parlama); her dalgada ses biraz tizleşir. Yıldız ve hediye karelerinde renkli boya sıçramaları.</li>
+<li><strong>Büyük yutuş:</strong> 8+ karede "+N kare" yazısı, 14+ karede "Boya seli!" yazısı ve konfeti.</li>
+<li><strong>Duvar bitince:</strong> "Duvar boyandı!", konfeti, bonus yazısı; yeni duvar kareleri köşeden çapraz dalgayla belirir; "Duvar 3: 9×9, 4 renk" yazısı.</li>
+<li><strong>El ipucu:</strong> oyuncu birkaç saniye bir şey yapmazsa el en çok yutan rengin kovasına dokunur ve "Kırmızı seç: kesik çizgili 6 kare boyana katılır" yazar. Kova bittiyse "Bölüm kazan" düğmesini gösterir.</li>
+<li><strong>Etkinlik bitince:</strong> özet penceresi (yıldız, ödül sayısı, boyanan duvar, tek kovada en çok kare). Kullanılmayan kovalar silinir; son 24 saatte ana ekranda "kovalarını kullan" uyarısı çıkar.</li>
+</ul>
+</section>
+
+<section>
+<h2>9. Sanat ve ses</h2>
+<ul>
+<li><strong>Mevcut görseller:</strong> yıldız <code>Art/Sprites/icon_star</code>, hediye <code>Resources/MiniGameGift/Gift_Closed</code>, coin, büyük ödül çerçevesi <code>Art/Characters/ProfileFrames/Frame_Plain_Coral</code> ("Ressam çerçevesi" adıyla; sanat onayı gerekir).</li>
+<li><strong>Yeni çizilecekler</strong> (prototipte vektör ve CSS ile): boya kovaları (5 renk), fırça, boyalı kare dokusu, boya sıçraması efekti, etkinlik simgesi.</li>
+<li><strong>Ses:</strong> boya hışırtısı, yayılma dalgasında yükselen notalar, yıldız toplama arpeji, duvar bitirme arpeji, ödül çanı. Titreşim: seçimde kısa, büyük yutuşta üçlü.</li>
+</ul>
+</section>
+
+<section>
+<h2>10. Ölçüm</h2>
+<ul>
+<li>Kova kazanma (bölüm / reklam) ve harcama; etkinlik bitince kullanılmadan kalan kova.</li>
+<li>Her seçim: seçilen renk, yutulan kare sayısı, o an en çok yutacak rengin kare sayısı (oyuncu en iyisini mi seçti?), el ipucu görünüyor muydu.</li>
+<li>Duvar başına kova (duvar numarasına göre); ilk duvarda kova sayısı ve ilk duvarda etkinlikten çıkan oyuncu oranı (öğretici yeterince kolay mı?).</li>
+<li>Ulaşılan eşik dağılımı; ilk ödülün alındığı an.</li>
+<li>Etkinlik süresince günlük yeni bölüm sayısı ve D1/D3; etkinliği gören ve görmeyen grup karşılaştırması (A/B).</li>
+</ul>
+</section>
+
+<section>
+<h2>Verilen kararlar</h2>
+<ol>
+<li>Flood-it kuralı: renk seç, boya o renge döner, değdiği o renkteki kareler katılır.</li>
+<li>Kova sadece kaldığın yerden geçilen yeni bölümlerden: bölüm başına 2; etkinlik başında 4 hediye; reklamla günde 2 kez +2.</li>
+<li>Duvarlar küçük başlar ve büyür: 6×6 / 3 renk → 8×8 / 3 → 9×9 / 4 → 10×10 / 4 → 10×10 / 5. Başlangıç boyası en fazla %12.</li>
+<li>Boyanın kenarı beyaz çizgi, değdiği kareler kesik çizgi; sadece o duvardaki renklerin kovası görünür.</li>
+<li>Yıldız karesi 1, hediye karesi 3 yıldız; duvar bonusu +5 … +12.</li>
+<li>5 eşik: 3 / 45 / 100 / 155 / 205 yıldız; ilk ödül hediye kovalarla. Büyük ödül kalıcı Ressam çerçevesi + 200 coin.</li>
+<li>Süre 12 gün; etkinlik bitince kalan kovalar silinir.</li>
+</ol>
+<h2>Karar bekleyenler</h2>
+<ol>
+<li><strong>El ipucu ne kadar söylesin?</strong> Şu an en çok yutan rengi ve kaç kare yutacağını söylüyor; bu, öğrenmeyi kolaylaştırıyor ama bekleyen oyuncu için seçimi bitiriyor. Seçenekler: sayıyı sadece ilk iki duvarda göstermek, ya da sadece kesik çizgili kareleri parlatıp rengi söylememek. <span class="tag x">karar bekliyor</span></li>
+<li><strong>Coin:</strong> duvarlardan coin gelmiyor (bölüm başına ~11 coin, diğer etkinliklerde 14-15). Duvar başına +5–10 coin eklenebilir. <span class="tag x">karar bekliyor</span></li>
+<li><strong>Açılış bölümü ve takvim:</strong> Köpük Zinciri 15. bölümde açılıyor; Boya Seli de mi? Hangi etkinliklerle aynı anda? <span class="tag x">karar bekliyor</span></li>
+<li><strong>Çerçeve:</strong> mevcut mercan çerçeve mi, boyaya özel yeni çerçeve mi? <span class="tag x">karar bekliyor</span></li>
+</ol>
+</section>
+</div>
+</body>
+</html>

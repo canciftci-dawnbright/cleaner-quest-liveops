@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Köpük Zinciri GDD</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column, same visual system as the other event GDDs; wide tables scroll inside their own box. */
+:root{
+  --bg:#f4f6f5; --panel:#ffffff; --fg:#17231f; --muted:#5b6b65; --line:#d8e2de;
+  --accent:#2d7a5a; --ok:#2f8a5f; --warn:#b5631f; --bad:#b23a3a;
+  --display:'Manrope',system-ui,sans-serif; --body:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0e1513;--panel:#15211d;--fg:#e2ece8;--muted:#98aaa3;--line:#25352f;--accent:#6cc79f;--ok:#5cc490;--warn:#e8a25e;--bad:#ec8a8a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1513;--panel:#15211d;--fg:#e2ece8;--muted:#98aaa3;--line:#25352f;--accent:#6cc79f;--ok:#5cc490;--warn:#e8a25e;--bad:#ec8a8a;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.55}
+.wrap{max-width:900px;margin:0 auto;padding-block:28px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:34px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:clamp(26px,5vw,36px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:22px;font-weight:800}
+h3{font-size:16px;font-weight:600}
+p{margin:0;max-width:72ch}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+header,section{display:flex;flex-direction:column;gap:12px}
+ul,ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;max-width:74ch}
+.tag{display:inline-block;font-family:var(--mono);font-size:11px;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:999px;border:1px solid var(--line);color:var(--muted);margin-right:6px;vertical-align:1px;white-space:nowrap}
+.tag.x{color:var(--bad);border-color:var(--bad)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 10px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font-size:12px;color:var(--muted);font-weight:600}
+td.n,th.n{text-align:right;white-space:nowrap}
+.small{font-size:13px;color:var(--muted)}
+code{font-family:var(--mono);font-size:.9em}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.flow .s{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:4px;min-width:0}.flow .s b{font-family:var(--display);font-size:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<span class="eyebrow">Cleaner Quest · GDD · Etkinlik</span>
+<h1>Köpük Zinciri</h1>
+<p>Kaldığı yerden her yeni bölümü geçen oyuncu 1 iğne kazanır. Etkinlik ekranında renkli sabun köpükleriyle dolu bir tahta var. Oyuncu bir köpüğe dokunur; ona değen <strong>aynı renkli bütün köpükler zincirleme patlar</strong>. Zincir büyüdükçe puan katlanır. Köpükler yükselirken yeni gruplar oluşursa tahta <strong>kendi kendine patlamaya devam eder</strong> (kombo). Puanlar ödül çubuğunu doldurur.</p>
+<p class="small">Prototip: <code>ga/Köpük Zinciri.html</code> (tarayıcıda açılır). Süre: 12 gün. Açılış: 15. bölüm.</p>
+</header>
+
+<section>
+<h2>1. Tasarım ilkeleri</h2>
+<ul>
+<li><strong>Hak bölümden, karar oyuncudan.</strong> Bölüm iğne kazandırır; iğneyi harcarken oyuncu gerçek bir seçim yapar: "En büyük grubu nerede bulurum?"</li>
+<li><strong>Kaldığın yerden.</strong> İğne sadece ilk kez geçilen yeni bölümlerden gelir; eski bölümlere dönmek gerekmez, tekrar oynanan ya da kaybedilen bölüm iğne vermez.</li>
+<li><strong>Tek dokunuş, büyük an.</strong> Kural tek cümle; ödül anı zincirleme patlamanın kendisi.</li>
+<li><strong>Çamaşır değil.</strong> Ana oyun zaten çamaşır yıkamak; köpükler burada oyuncaktır, yıkama ya da ayıklama yoktur.</li>
+<li><strong>Tek ekran:</strong> tahta, ödül çubuğu ve düğmeler kaydırmadan bir telefon ekranına sığar.</li>
+</ul>
+</section>
+
+<section>
+<h2>2. Temel döngü</h2>
+<div class="flow">
+<div class="s"><span class="small">1</span><b>Bölüm kazan</b><span>+1 iğne</span></div>
+<div class="s"><span class="small">2</span><b>Köpüğe dokun</b><span>Basılı tut: zincir ve puan görünür</span></div>
+<div class="s"><span class="small">3</span><b>Zincir patlar</b><span>Aynı renk, birbirine değen hepsi</span></div>
+<div class="s"><span class="small">4</span><b>Kombo</b><span>Yükselen köpükler 7+ olursa kendiliğinden patlar</span></div>
+<div class="s"><span class="small">5</span><b>Puan</b><span>Ödül çubuğu dolar</span></div>
+</div>
+</section>
+
+<section>
+<h2>3. Tahta</h2>
+<ul>
+<li><strong>6 sütun × 7 sıra</strong> petek dizilim (tek sütunlar yarım köpük aşağıda), toplam 42 köpük, <strong>4 renk</strong> (pembe, mavi, yeşil, sarı).</li>
+<li>Her köpüğün 6 komşusu vardır. Dokunulan köpük ve ona değen aynı renkli köpükler, onlara değenler de dahil, bir zincirdir.</li>
+<li>Patlayan köpüklerin yerine kalan köpükler <strong>yukarı yükselir</strong>, boşluklar alttan gelen yeni rastgele köpüklerle dolar.</li>
+<li>Köpüklerin <strong>%4'ünün içinde coin</strong> vardır; zincirde patlarsa +10 coin.</li>
+<li>Tek köpük de patlatılabilir (1 puan); oyuncu iğnesini boşa harcamış olur ama tahta değişir.</li>
+</ul>
+</section>
+
+<section>
+<h2>4. Puan</h2>
+<p>Puan, zincirdeki köpük sayısının karesidir. Büyük grubu bulmak çok kazandırır; bu, oyuncunun kararını anlamlı yapar.</p>
+<div class="box"><table>
+<tr><th class="n">Zincir</th><th class="n">1</th><th class="n">2</th><th class="n">3</th><th class="n">4</th><th class="n">6</th><th class="n">8</th><th class="n">10</th><th class="n">15</th></tr>
+<tr><td class="n">Puan</td><td class="n">1</td><td class="n">4</td><td class="n">9</td><td class="n">16</td><td class="n">36</td><td class="n">64</td><td class="n">100</td><td class="n">225</td></tr>
+</table></div>
+<ul>
+<li><strong>6 ve üstü:</strong> "Süper zincir!" yazısı ve konfeti.</li>
+<li><strong>10 ve üstü:</strong> "Mega zincir!", daha çok konfeti, tahta sarsılır, telefon titrer.</li>
+</ul>
+</section>
+
+<section>
+<h2>4b. Zincirleme reaksiyon</h2>
+<ul>
+<li><strong>Kombo:</strong> patlamadan sonra köpükler yükselir. Yükselen ya da yeni gelen köpüklerin oluşturduğu <strong>7 ve üstü aynı renk grup kendiliğinden patlar</strong>. Bu yeni bir yükselme yapar; en fazla 3 dalga. Her dalgada patlayan köpük başına <strong>1 puan</strong>. Ekranda "Kombo!", "Kombo ×2!", "Süper kombo ×3!"; kombo büyüdükçe tahtanın kenarlarından içeri daha çok köpük fışkırır.</li>
+<li><strong>Bomba köpük:</strong> oyuncunun dokunduğu 8 ve üstü zincir, dokunulan yerde altın yıldızlı bir bomba köpük bırakır. Bomba kendiliğinden patlamaz ve gruplara katılmaz; oyuncu dokununca bomba ve etrafındaki 6 köpük renk fark etmeden patlar (7 köpük = 49 puan), ardından kombo da gelebilir. "Bombayı ne zaman, nerede kullanayım?" ikinci bir karar olur.</li>
+<li><strong>Neden puanı kombo değil dokunuş belirliyor:</strong> komboya köpük karesi değil köpük başına sabit puan verildi. Kare puan verilen denemede beceri farkı %33'ten %5–8'e düşüyordu ve ilerleme çok hızlıydı; şimdiki kuralla oyuncunun dokunuşu puanın çoğunu belirliyor.</li>
+<li><strong>Neden 2 değil 1 puan (yeniden denge):</strong> köpük başına 2 puanla, yükselmeden sonra kombo olacak hamleyi seçen oyuncu iğne başına ~69 puan alıp son ödüle ~7. günde ulaşıyordu. 1 puanla bu oyuncu ~50 puan alır ve ~8,4. günde bitirir; ortalama oyuncu eşikler düşürüldüğü için yine ~11. günde biter. Kombolar aynı sıklıkta gelir, sadece daha az puan verir. Kombo eşiğini 8 yapmak da farkı kapatıyordu ama kombolar seyrekleşiyor ve planlamanın getirisi neredeyse sıfırlanıyordu.</li>
+</ul>
+</section>
+
+<section>
+<h2>4c. Çiz modu</h2>
+<p>Tahtanın üstündeki <strong>Dokun | Çiz</strong> düğmesiyle seçilen ikinci seçim yolu. Oyuncu bütün grubu değil, kendi çizdiği köpükleri patlatır.</p>
+<ul>
+<li><strong>Nasıl:</strong> parmak aynı renk ve birbirine değen köpüklerin üstünden sürüklenir. Her köpük bir kez seçilir; bomba çizgiye katılmaz.</li>
+<li><strong>Geri alma:</strong> parmak bir önceki köpüğe geri sürüklenirse son köpük seçimden çıkar.</li>
+<li><strong>En az 3 köpük.</strong> Tek dokunuş ya da 2 köpük iğne harcamaz; "Parmağını sürükleyerek çiz" / "En az 3 köpük çiz" uyarısı çıkar.</li>
+<li><strong>Puan ve kurallar aynı:</strong> puan = çizilen köpük sayısının karesi; 8+ çizim bomba bırakır (bomba parmağın kalktığı yere düşer); sonrasında kombo kuralları aynen işler. Bombaya Çiz modunda da dokunarak basılır.</li>
+<li><strong>Neden:</strong> oyuncuya seçim hakkı verir. Grubun bir kısmını bırakıp yükselmeyle 7+ kombo kurmayı ya da bombanın düşeceği yeri seçmeyi sağlar.</li>
+<li><strong>Denge:</strong> çizim en fazla bütün grubun boyu kadar olabilir, yani tek bir hamlede Dokun modundan fazla puan vermez. Simülasyon, Çiz modunun ilerlemeyi hızlandırmadığını gösterdi (tablo aşağıda); Bölüm 6 tabloları geçerli kalır.</li>
+</ul>
+<div class="box"><table>
+<tr><th>Oyuncu</th><th>Mod</th><th class="n">Puan / iğne</th><th class="n">2.500'e iğne (medyan)</th><th class="n">Kısmi çizim</th></tr>
+<tr><td rowspan="3">Açgözlü: en büyük grubu seçer</td><td>Dokun</td><td class="n">53,0</td><td class="n">48</td><td class="n">—</td></tr>
+<tr><td>Sadece Çiz</td><td class="n">49,3</td><td class="n">52</td><td class="n">%8</td></tr>
+<tr><td>İkisi de</td><td class="n">51,9</td><td class="n">49</td><td class="n">%0</td></tr>
+<tr><td rowspan="3">Planlayan: yükselmeden sonra kalan köpüklerin kombo yapıp yapmayacağına bakar</td><td>Dokun</td><td class="n">68,4</td><td class="n">37</td><td class="n">—</td></tr>
+<tr><td>Sadece Çiz</td><td class="n">62,8</td><td class="n">41</td><td class="n">%15</td></tr>
+<tr><td>İkisi de</td><td class="n">68,9</td><td class="n">37</td><td class="n">%5</td></tr>
+</table></div>
+<p class="small">Bu tablo eski kombo kuralıyla (köpük başına 2 puan) ölçüldü; yeni kuralla (1 puan) aynı karşılaştırma: fark −0,6 ± 0,6, yine sıfırdan ayırt edilemez. Simülasyon: 500 oyun × 80 hamle, prototiple birebir kurallar. "Planlayan" oyuncu yeni gelecek köpükleri bilmez, sadece kalanların yükselişini görür; bomba yapmayı +30 değerinde sayar. Aynı tahtalarla karşılaştırınca "ikisi de" ile "Dokun" arasındaki fark +0,5 puan ± 0,8: sıfırdan ayırt edilemez. Grup başına denenen çizim sayısını 250'den 1.500'e çıkarmak sonucu değiştirmedi. Sadece Çiz modu biraz daha düşük çünkü her grubun tamamından tek çizgiyle geçilemez. Sınır: birkaç hamle ileriyi planlayan bir oyuncu test edilmedi.</p>
+</section>
+
+<section>
+<h2>5. Ödül çubuğu</h2>
+<div class="box"><table>
+<tr><th>Eşik</th><th class="n">Puan</th><th>Ödül</th><th class="n">Gereken iğne (iyi / ortalama / rastgele)</th></tr>
+<tr><td>1</td><td class="n">250</td><td>50 coin</td><td class="n">6 / 7 / 12</td></tr>
+<tr><td>2</td><td class="n">600</td><td>1 Kahve</td><td class="n">14 / 16 / 26</td></tr>
+<tr><td>3</td><td class="n">1.050</td><td>100 coin</td><td class="n">24 / 28 / 46</td></tr>
+<tr><td>4</td><td class="n">1.550</td><td>1 Care Pod</td><td class="n">35 / 41 / 67</td></tr>
+<tr><td>5</td><td class="n">2.050</td><td><strong>Büyük ödül:</strong> kalıcı Köpük profil çerçevesi + 200 coin</td><td class="n">46 / 54 / 89</td></tr>
+</table></div>
+<p class="small">Ekonomi bütçesi: çubuğun tamamı ~650 coin karşılığı (güçlendiriciler tekli satış fiyatıyla: Kahve 120, Care Pod 180), coin köpüklerinden ~120 coin daha; ortalama oyuncu için yeni bölüm başına ~14. Normal oyun bölüm başına ~73 coin verir.</p>
+</section>
+
+<section>
+<h2>6. Tempo hedefi ve simülasyon</h2>
+<p>Hedef: günde 5 bölüm oynayan ortalama oyuncu son ödülü 12 günlük etkinliğin ~11. gününde alsın; iyi seçen daha hızlı ilerlesin, rastgele dokunan son ödüle zor yetişsin.</p>
+<div class="box"><table>
+<tr><th>Oyuncu</th><th class="n">Puan / iğne</th></tr>
+<tr><td>Kombo planlayan: yükselmeden sonra kombo olacak hamleyi seçer (60 iğnede bitiren %100, ~8,4. gün)</td><td class="n">50</td></tr>
+<tr><td>Hep en büyük grubu seçen, bombayı kullanan (%99 bitirir, ~9. gün)</td><td class="n">45</td></tr>
+<tr><td>Ortalama: dokunuşların %70'inde en büyük grubu seçer (%82 bitirir, ~11. gün)</td><td class="n">~39</td></tr>
+<tr><td>Rastgele dokunan (%0 bitirir)</td><td class="n">23</td></tr>
+<tr><td colspan="2">En büyük grubu seçende kombo dokunuşların ~%42'sinde olur.</td></tr>
+</table></div>
+<div class="box"><table>
+<tr><th>Oyuncu (ortalama seçim)</th><th class="n">12 günde iğne</th><th class="n">Puan</th><th class="n">Ödül</th><th>Son ödül</th></tr>
+<tr><td>Günde 2 bölüm</td><td class="n">24</td><td class="n">~940</td><td class="n">2/5</td><td>—</td></tr>
+<tr><td>Günde 3 bölüm</td><td class="n">36</td><td class="n">~1.400</td><td class="n">3/5</td><td>—</td></tr>
+<tr><td>Günde 5 bölüm</td><td class="n">60</td><td class="n">~2.300</td><td class="n">5/5</td><td>~11. gün</td></tr>
+<tr><td>Günde 10 bölüm</td><td class="n">120</td><td class="n">~4.550</td><td class="n">5/5</td><td>~6. gün</td></tr>
+</table></div>
+<p class="small">Simülasyon: 500 oyun × 120 dokunuş, prototiple birebir aynı kurallarla (6×7 petek, 4 renk, yükselme ve yeniden dolum, kombo ve bomba); sonuç farklı tahtalarla ikinci bir 500 oyunluk çalıştırmada doğrulandı. "Planlayan" yeni gelecek köpükleri bilmez, sadece kalanların yükselişini görür. Reklam iğneleri hesaba katılmadı; reklamla günde 2 ek iğne bitişi ~1,5 gün öne çeker.</p>
+<p class="small"><strong>Beceri tavanı ve yeniden denge:</strong> eski kurallarla (kombo köpük başına 2 puan, eşikler 300 / 750 / 1.300 / 1.900 / 2.500) planlayan oyuncu iğne başına ~69 puan alıp ~7,4. günde bitiriyordu. Yeni kurallarla ~8,4. gün. Daha geç bitirmesi ancak planlamanın getirisini neredeyse sıfırlayarak mümkün; bu "seçim önemli" ilkesine ters.</p>
+</section>
+
+<section>
+<h2>7. Reklam</h2>
+<ul>
+<li>Günde 2 kez "reklam izle, +1 iğne". İlerleme satılmaz, sadece hızlanır.</li>
+<li>İğne coinle ya da gerçek parayla satılmaz.</li>
+</ul>
+</section>
+
+<section>
+<h2>8. Ekran ve his</h2>
+<ul>
+<li><strong>Ekran (yukarıdan aşağı):</strong> başlık, coin ve kalan gün → puan ve 5 ödüllü çubuk → tahta (kalan bütün yükseklik) → iğne sayacı, "Bölüm 231 · kazan · +1 iğne" düğmesi, reklam düğmesi.</li>
+<li><strong>Önizleme:</strong> parmak köpüğe basılı kalınca zincirdeki köpükler büyür ve parlar, diğer köpükler belirgin şekilde solar; üstünde "8 köpük · +64" yazar (etiket tahtanın dışına taşmaz). Parmak kalkınca patlar; başka köpüğe kayarsa önizleme değişir.</li>
+<li><strong>Çiz modu:</strong> parmağın arkasında köpüğün renginde, beyaz kenarlı bir iz çizilir; ucunda parlayan bir nokta olur. Her eklenen köpükte sesin perdesi yükselir ve kısa titreşim gelir; geri almada perde düşer. Patlama çizilen sırayla köpük köpük ilerler.</li>
+<li><strong>Patlama efektleri:</strong> her köpükte şok halkası, damlacıklar ve parıltı; puan ışık topları halinde skora uçar ve skor zıplar. 10+ zincirde ve bombada tahta kısa bir an yakınlaşır ve beyaz parlar.</li>
+<li><strong>Canlı tahta:</strong> köpükler hafifçe salınır, kenarlarında sabun köpüğü gibi gökkuşağı yansıması döner; arkada yavaş dönen ışınlar ve süzülen küçük köpükler var. Bombanın etrafında kıvılcımlar döner; çubukta parlama geçer, ödül açılınca simgesi patlar.</li>
+<li><strong>Patlama:</strong> köpükler dokunulan yerden dışa doğru dalga dalga patlar; her patlamanın sesi bir öncekinden biraz daha tizdir, renkli damlacıklar saçılır.</li>
+<li><strong>Yükselme:</strong> kalan köpükler yaylanarak yukarı çıkar, yenileri alttan büyüyerek gelir.</li>
+<li><strong>İğne yokken:</strong> köpükler hafif solar, altta "Bölüm kazan, iğne al" yazar.</li>
+<li><strong>İlk açılış:</strong> 3 adımlık anlatım: her bölüm 1 iğne → dokun, aynı renkler zincirleme patlar → zincir büyüdükçe puan katlanır, 7+ kombo ve 8+ bomba.</li>
+<li><strong>Kombo:</strong> her dalga bir öncekinden daha yüksek perdeyle patlar; "Kombo!", "Kombo ×2!", "Süper kombo ×3!" yazıları büyür.</li>
+<li><strong>Kenardan köpükler:</strong> 6+ zincirde, bombada ve her kombo dalgasında tahtanın dört kenarından içeri köpükler fışkırır ve kenarlar parlar. Zincir ve dalga büyüdükçe köpük sayısı ve boyu artar (en fazla 70).</li>
+<li><strong>Bomba köpük:</strong> altın renkli, içinde dönen yıldız, nabız gibi parlar; önizlemede "Bomba · 7 köpük · +49" yazar.</li>
+<li><strong>Etkinlik bitince:</strong> kullanılmayan iğneler silinir; son 24 saatte ana ekranda "iğnelerini kullan" uyarısı çıkar.</li>
+</ul>
+</section>
+
+<section>
+<h2>9. Sanat ve ses</h2>
+<ul>
+<li>Köpük: oyundaki sabun köpüğü görselinden (<code>SoapBubble</code>) 4 renk varyant, parlak yansıma ve ince beyaz kenar. Prototipte CSS ile çizildi.</li>
+<li>İçinde coin olan köpük: coin ikonu (<code>Progression_Icon_Coin</code>) köpüğün içinde.</li>
+<li>İğne ikonu (yeni), mavi-altın paneller, Baloo fontu.</li>
+<li>Büyük ödül: Köpük profil çerçevesi (<code>ProfileFrames/AnimatedLaundry/Frame_BubbleBlue</code>, mevcut).</li>
+<li>Ses: basma, zincir patlaması (sırayla yükselen perde), yükselme, ödül çanı. Titreşim: küçük zincirde kısa, mega zincirde uzun.</li>
+</ul>
+</section>
+
+<section>
+<h2>10. Ölçüm</h2>
+<ul>
+<li>İğne kazanma (bölüm / reklam) ve harcama; her dokunuşta zincir boyu, puan, tahtadaki en büyük grup boyu (oyuncu en iyisini mi seçti?).</li>
+<li>Önizlemeden sonra vazgeçme (parmağı başka köpüğe kaydırma) oranı.</li>
+<li>Çiz modu: kullanan oyuncu oranı, çizim boyu / o grubun tam boyu, çizimden sonra kombo oranı (Dokun'a göre), 3'ten kısa bırakılan çizimler.</li>
+<li>Kombo dalga sayısı dağılımı; bomba çıkma ve kullanma (kaç iğne sonra, etkinlik sonunda kullanılmadan kalan).</li>
+<li>Eşik ödülleri ve ulaşılan eşik dağılımı; coin köpüklerinden gelen coin.</li>
+<li>Etkinlik süresince günlük yeni bölüm sayısı ve D1/D3; etkinliği gören ve görmeyen grup karşılaştırması (A/B).</li>
+</ul>
+</section>
+
+<section>
+<h2>Verilen kararlar</h2>
+<ol>
+<li>İğne sadece kaldığın yerden geçilen yeni bölümlerden, bölüm başına 1; reklamla günde 2 ek iğne.</li>
+<li>Puan = zincir uzunluğunun karesi.</li>
+<li>Tahta 6×7 petek, 4 renk; patlayanların yerine kalanlar yükselir, alttan yenileri gelir.</li>
+<li>5 eşik: 250 / 600 / 1.050 / 1.550 / 2.050; büyük ödül kalıcı Köpük çerçevesi + 200 coin.</li>
+<li>Basılı tutunca önizleme, bırakınca patlama.</li>
+<li>Kombo: yükselmenin oluşturduğu 7+ grup kendiliğinden patlar, en fazla 3 dalga, köpük başına 1 puan.</li>
+<li>Bomba: 8+ zincir bomba bırakır; bombayı oyuncu dokunarak kullanır, bomba ve 6 komşusu patlar.</li>
+<li>Süre 12 gün; etkinlik bitince kalan iğneler silinir.</li>
+<li>Açılış: 15. bölüm tamamlanınca.</li>
+<li>Tahta her oyuncuda tamamen rastgele.</li>
+</ol>
+<h2>Karar bekleyenler</h2>
+<ol>
+<li>Takvim: hangi etkinliklerle aynı anda açık olacak? <span class="tag x">karar bekliyor</span></li>
+<li>Çiz modu: varsayılan mod hangisi, seçim kalıcı olarak hatırlansın mı, ilk açılış anlatımında gösterilsin mi? Puanı artırmadığı simülasyonla görüldü; karar his ve tercih üzerinden verilebilir. <span class="tag x">karar bekliyor</span></li>
+</ol>
+</section>
+</div>
+</body>
+</html>
