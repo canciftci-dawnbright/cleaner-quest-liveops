@@ -148,7 +148,7 @@ img{-webkit-user-drag:none;user-select:none}
 .me .card .nm{color:#ffe889;font-size:12px}
 .dbl{position:absolute;left:-6px;top:-10px;background:#ef5350;color:#fff;border:2px solid #fff;border-radius:999px;font-size:11px;line-height:16px;padding:0 6px;text-shadow:none;display:none}
 .dbl.on{display:block;animation:pls 1.2s infinite}
-.test button{font-size:12px}
+.test button{font-size:12px;white-space:nowrap}
 .bottom .nd .pg img{width:28px;height:28px;vertical-align:middle}
 .chip .pf2{width:30px;height:30px}
 </style>
@@ -190,6 +190,7 @@ img{-webkit-user-drag:none;user-select:none}
     <button id="fiveBtn">5 bölüm</button>
     <button id="dayBtn">Günü bitir</button>
     <button id="soundBtn">Ses: açık</button>
+    <button id="boostBtn">+100.000 ⭐</button>
     <button id="resetBtn">Baştan</button>
   </div>
 </div>
@@ -222,7 +223,7 @@ const fmt=n=>Math.round(n).toLocaleString('tr-TR');
 const rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.floor(Math.random()*a.length)];
 function fresh(){return{level:231,day:1,t:.12,coins:1250,mine:0,ads:ADS,dbl:false,claimed:[0,0,0,0,0],tier:[0,0,0,0,0],tgot:[0,0,0,0,0],over:false}}
 function frac(t){let d=Math.floor(t),lo=d?CUM[d-1]:0,hi=CUM[Math.min(d,4)];return d>=5?CUM[4]:lo+(hi-lo)*(t-d)}
-const glob=()=>Math.round(GOAL*frac(S.t)+S.mine);
+const glob=()=>Math.round(GOAL*frac(S.t)+S.mine+(S.boost||0));
 /* ---------- sound ---------- */
 let AC=null; const ac=()=>{if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}return AC};
 function tone(f0,f1,dur,type,vol){const a=ac();if(!a||!sound)return;const o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f0,a.currentTime);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),a.currentTime+dur);g.gain.setValueAtTime(vol||.1,a.currentTime);g.gain.exponentialRampToValueAtTime(.0008,a.currentTime+dur);o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+dur)}
@@ -248,11 +249,11 @@ function drawFolk(t,dt){for(const f of folk){f.up=Math.max(0,f.up-dt*1.4);const 
   g.beginPath();g.moveTo(x-2*s,y-8.5*s+bob);g.lineTo(x-3*s,y-4*s+bob);g.stroke();
   if(f.up>.6){g.fillStyle='#fff2a8';g.globalAlpha=(f.up-.6)/.4;star4(x+3.5*s,y-16*s+bob,4*s,t*5);g.fill();g.globalAlpha=1}}}
 function folkSend(c,big){if(!folk.length)return;const f=pick(folk);f.up=1;const s=f.s*(f.street?1.15:1);
-  streaks.push({x0:f.x+3.5*s,y0:f.y-16*s,x1:rnd(.08,.92)*W,y1:rnd(.18,.62)*H,t:0,d:big?.9:1.1,tr:[],c:c||pick(['#9fd3ff','#ffd9f0','#c9c2ff','#bff3d6']),me:false})}
+  streaks.push({x0:f.x+3.5*s,y0:f.y-16*s,x1:rnd(.03,.97)*W,y1:rnd(.04,.66)*H,t:0,d:rnd(.7,1.2),tr:[],c:c||pick(COLS),me:false,cx:rnd(-80,80),cv:rnd(-30,90)})}
 function size(){const d=Math.min(2,devicePixelRatio||1);W=box.clientWidth;H=box.clientHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);oneM=null;mkCity()}
 new ResizeObserver(size).observe(box);
 const POOL=[];for(let i=0;i<1300;i++)POOL.push({x:Math.random(),y:.05+Math.random()*.62,r:Math.random()<.08?rnd(1.3,2):rnd(.5,1.2),ph:rnd(0,6),c:pick(['#ffffff','#ffffff','#fff4c9','#cfe2ff','#ffd9f0']),born:-9});
-let V=0, myStars=[], streaks=[], fwp=[], shoot=[], pulse=0, tierT=[-9,-9,-9,-9,-9], oneM=null, lastShoot=0;
+let V=0, landed=[], myStars=[], streaks=[], fwp=[], shoot=[], pulse=0, tierT=[-9,-9,-9,-9,-9], oneM=null, lastShoot=0;
 const HEART=[[0,-.25],[-.35,-.55],[-.75,-.45],[-.85,-.05],[-.45,.4],[0,.8],[.45,.4],[.85,-.05],[.75,-.45],[.35,-.55],[0,-.25]];
 const meStar=()=>({x:W*.72,y:H*(S.tier[4]?.58:.45)});
 function visibleTarget(){return Math.floor(40+Math.min(1,glob()/GOAL)*1100)}
@@ -274,6 +275,7 @@ function draw(now){const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1
   for(let i=0;i<V;i++){const s=POOL[i],age=t-s.born;if(age<0)continue;const x=s.x*W,y=s.y*H;let a=.55+.45*Math.sin(t*1.7+s.ph),r=s.r;
     if(age<.9){const k=age/.9;r*=1+2.5*(1-k);a=1;g.globalAlpha=(1-k)*.6;g.fillStyle='#fff';star4(x,y,r*3.2,k*2);g.fill()}
     g.globalAlpha=a;g.fillStyle=s.c;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+  for(const l of landed){const age=t-l.b;if(age<.5){g.globalAlpha=1-age*2;g.fillStyle='#fff';star4(l.x,l.y,7-age*8,age*6);g.fill()}g.globalAlpha=.6+.4*Math.sin(t*2+l.x);g.fillStyle=l.c;g.beginPath();g.arc(l.x,l.y,l.r,0,7);g.fill()}
   g.globalAlpha=1;
   // moon + shooting stars
   if(S.tier[1]){const k=Math.max(0,Math.min(1,(t-tierT[1])/2)),mx=W*.84,my=H*(.42-.12*k);g.globalAlpha=k;g.fillStyle='#fff6d0';g.shadowColor='#fff6d0';g.shadowBlur=24;g.beginPath();g.arc(mx,my,16,0,7);g.fill();g.shadowBlur=0;g.fillStyle='#0d1650';g.beginPath();g.arc(mx+7,my-4,14,0,7);g.fill();g.globalAlpha=1;
@@ -303,11 +305,14 @@ function draw(now){const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1
   g.fillStyle='#fffbe6';star4(ms.x,ms.y,R*1.6,t*.4);g.fill();
   g.font='13px Baloo';g.textAlign='center';g.fillStyle='#ffe889';g.fillText('Senin yıldızın',ms.x,ms.y+R*1.6+16);g.textAlign='start';
   // streaks from the crowd
-  for(let i=streaks.length-1;i>=0;i--){const s=streaks[i];s.t+=dt/s.d;const k=Math.min(1,s.t),e=1-Math.pow(1-k,2);const x=s.x0+(s.x1-s.x0)*e,y=s.y0+(s.y1-s.y0)*e-Math.sin(k*Math.PI)*40;
+  for(let i=streaks.length-1;i>=0;i--){const s=streaks[i];s.t+=dt/s.d;const k=Math.min(1,s.t),e=1-Math.pow(1-k,2);const bend=Math.sin(k*Math.PI),x=s.x0+(s.x1-s.x0)*e+bend*(s.cx||0),y=s.y0+(s.y1-s.y0)*e-bend*(s.cv==null?40:s.cv);
     s.tr.push([x,y]);if(s.tr.length>12)s.tr.shift();g.strokeStyle=s.c;g.lineCap='round';for(let j=1;j<s.tr.length;j++){g.globalAlpha=j/s.tr.length;g.lineWidth=j/s.tr.length*(s.me?4:2.4);g.beginPath();g.moveTo(...s.tr[j-1]);g.lineTo(...s.tr[j]);g.stroke()}
-    g.globalAlpha=1;g.fillStyle='#fff';star4(x,y,s.me?5:3.5,t*4);g.fill();if(k>=1){streaks.splice(i,1);s.done&&s.done()}}
+    g.globalAlpha=1;g.fillStyle='#fff';star4(x,y,s.me?5:3.5,t*4);g.fill();if(k>=1){streaks.splice(i,1);if(s.done)s.done();else if(!s.me){landed.push({x,y,b:t,c:s.c,r:rnd(.8,1.6)});if(landed.length>600)landed.shift()}}}
   g.globalAlpha=1;requestAnimationFrame(draw)}
 function streakFrom(el,x1,y1,c,me,done){const a=el.getBoundingClientRect(),b=cv.getBoundingClientRect();streaks.push({x0:a.left+a.width/2-b.left,y0:Math.min(H+10,a.top-b.top+10),x1,y1,t:0,d:me?.75:.9,tr:[],c,me,done})}
+const COLS=['#9fd3ff','#ffd9f0','#c9c2ff','#bff3d6','#fff2a8'];
+function spray(el,n,col){const a=el.getBoundingClientRect(),b=cv.getBoundingClientRect(),x0=a.left+a.width/2-b.left,y0=Math.min(H+10,a.top-b.top+10);
+  for(let i=0;i<n;i++)streaks.push({x0:x0+rnd(-6,6),y0,x1:rnd(.03,.97)*W,y1:rnd(.04,.7)*H,t:-i*.04,d:rnd(.55,1.15),tr:[],c:col||pick(COLS),me:false,cx:rnd(-90,90),cv:rnd(-40,110)})}
 /* ---------- crowd ---------- */
 const NAMES=['Mia_23','Emre.K','lucas99','SofiaM','Hana_jp','noah.b','Chloe_x','mateo77','Lina.R','JackP','Yuki_chan','omar.s','EllaBee','Leo_04','Nora.L','diego88','Amelie','KaiW','Zoe_k','Sam.T','ArdaY','ivy_rose','Ben_10','LunaM','tomas.v','MayaG','Felix_D','RosaP','ali.k','NinaB','oscar_7','Jade.W','MilaS','Theo_22','Eva.L','RubyQ','Max_99','Iris.H','CleanQueen','SudsKing'];
 let nameBag=[];const pickName=()=>{if(!nameBag.length)nameBag=[...NAMES].sort(()=>Math.random()-.5);return nameBag.pop()};
@@ -322,12 +327,12 @@ function buildCrowd(){const a=$('arc');let h='';slotP=[];const pool=[...PL.playe
   a.innerHTML=h}
 function swapCard(c,arr,i){const im=c.querySelector('img');im.classList.add('swap');setTimeout(()=>{const used=new Set([...slotP,...backP,...lowP]);let q,k=0;do{q=Math.floor(Math.random()*PL.players.length)}while(used.has(q)&&++k<40);arr[i]=q;im.src=PL.players[q].s;im.classList.remove('swap');const tg=c.querySelector('.tag');if(tg){tg.textContent=pickName();tg.classList.remove('swap')}},230);const tg=c.querySelector('.tag');if(tg)tg.classList.add('swap')}
 function backTick(){const low=false,bs=[...document.querySelectorAll(low?'#arc .acard.low':'#arc .acard.back')];if(!bs.length)return;const j=Math.floor(Math.random()*bs.length),c=bs[j];
-  if(Math.random()<.5){const bb=c.querySelector('.bub');bb.textContent='+'+pick([1,2,3])+'⭐';bb.classList.remove('on');void bb.offsetWidth;bb.classList.add('on');streakFrom(c,rnd(.08,.92)*W,rnd(.12,.6)*H,pick(['#9fd3ff','#c9c2ff']),false)}
+  if(Math.random()<.5){const bb=c.querySelector('.bub');bb.textContent='+'+pick([1,2,3])+'⭐';bb.classList.remove('on');void bb.offsetWidth;bb.classList.add('on');spray(c,2+Math.floor(Math.random()*2))}
   setTimeout(()=>swapCard(c,low?lowP:backP,j),600)}
 setInterval(()=>{if(S&&!S.over)backTick()},1200);
 function crowdTick(){const cards=[...document.querySelectorAll('#arc .acard:not(.back)')];let i;do{i=Math.floor(Math.random()*SLOTS)}while(i===MID);
   const c=cards[i],n=pick([1,2,3,3,3,6]);c.classList.remove('bnc');void c.offsetWidth;c.classList.add('bnc');const bb=c.querySelector('.bub');bb.textContent='+'+n+'⭐';bb.classList.remove('on');void bb.offsetWidth;bb.classList.add('on');
-  streakFrom(c,rnd(.08,.92)*W,rnd(.12,.6)*H,pick(['#9fd3ff','#ffd9f0','#c9c2ff','#bff3d6']),false);
+  spray(c,3+Math.floor(Math.random()*3));
   setTimeout(()=>swapCard(c,slotP,i),900)}
 setInterval(()=>{if(!S||S.over)return;S.t=Math.min(S.t+.003,S.day-.02);update();crowdTick();msg()},1250);
 function msg(){const g_=glob(),k=TIER.findIndex(x=>g_<x*GOAL);$('skymsg').innerHTML=k<0?'Gökyüzü tamamlandı! <b>Teşekkürler</b>':`Sıradaki gökyüzü olayına <b>${fmt(TIER[k]*GOAL-g_)}</b> ⭐`}
@@ -341,7 +346,7 @@ function win(silent){if(S.over)return;const y=Math.random(),st=y<.55?3:y<.85?2:1
   const old=S.mine;S.mine+=gain;S.t=Math.min(S.t+.2,S.day-.02);
   if(!silent){fly(`${'⭐'.repeat(st)} +${gain}${mul>1?' (×2)':''}`,mul>1);tone(700,1050,.1,'sine',.06);buzz(15)}
   const mc=$('meCard');mc.classList.remove('bnc');void mc.offsetWidth;mc.classList.add('bnc');const bb=$('meBub');bb.textContent='+'+gain+'⭐';bb.classList.remove('on');void bb.offsetWidth;bb.classList.add('on');
-  const ms=meStar();streakFrom(mc,ms.x,ms.y,'#ffd447',true,()=>{pulse=1;const t=performance.now()/1000;for(let i=0;i<gain&&myStars.length<140;i++){const a=rnd(0,Math.PI*2),d=rnd(16,24+myStars.length*.55);myStars.push({dx:Math.cos(a)*d,dy:Math.sin(a)*d*.75,ph:rnd(0,6),b:t})}tone(1100,1650,.12,'triangle',.05)});
+  spray(mc,gain*2,'#ffd447');const ms=meStar();streakFrom(mc,ms.x,ms.y,'#ffd447',true,()=>{pulse=1;const t=performance.now()/1000;for(let i=0;i<gain&&myStars.length<140;i++){const a=rnd(0,Math.PI*2),d=rnd(16,24+myStars.length*.55);myStars.push({dx:Math.cos(a)*d,dy:Math.sin(a)*d*.75,ph:rnd(0,6),b:t})}tone(1100,1650,.12,'triangle',.05)});
   checkChest(old,S.mine);update();TIER.forEach((_,k)=>tryClaim(k,false));render()}
 function checkChest(a,b){GOALS.forEach((x,k)=>{if(a<x&&b>=x&&!S.claimed[k]){S.claimed[k]=1;S.coins+=REW[k].coin;setTimeout(()=>{fly(`<img src="${IMG[REW[k].k]}" alt=""> ${REW[k].txt}`,true);confetti(24);tone(880,1760,.25,'triangle',.07);pulse=1.6;if(k===4)$('meImg').src=PL.mePearl;const c=document.querySelectorAll('.chip')[k];if(c){c.classList.remove('burst');void c.offsetWidth;c.classList.add('burst')}render()},800)}})}
 function endDay(){if(S.over)return;if(S.day>=DAYS){S.t=DAYS;update();S.over=true;render();
@@ -349,7 +354,7 @@ function endDay(){if(S.over)return;if(S.day>=DAYS){S.t=DAYS;update();S.over=true
   S.t=S.day;update();S.day++;S.ads=ADS;S.t=S.day-1+.02;render();fly('Yeni gün · '+(DAYS-S.day+1)+' gün kaldı')}
 /* ---------- chrome ---------- */
 function renderG(){$('gchips').innerHTML=TIER.map((x,k)=>{const cls=S.tgot[k]?'got':S.tier[k]?(S.mine>=NEED[k]?'reach':'wait'):'';
-  return `<div class="gchip ${cls}" style="left:${x*100}%"><img src="${IMG[TREW[k].k]}" alt=""><span>${S.tgot[k]?'alındı':S.tier[k]&&S.mine<NEED[k]?NEED[k]-S.mine+'⭐ eksik':NEED[k]+'⭐'}</span></div>`}).join('')}
+  return `<div class="gchip ${cls}" style="left:${x*100}%"><img src="${IMG[TREW[k].k]}" alt=""><span>${S.tgot[k]?'alındı':S.tier[k]&&S.mine<NEED[k]?'−'+(NEED[k]-S.mine)+'⭐':NEED[k]+'⭐'}</span></div>`}).join('')}
 function render(){
   $('coins').textContent=fmt(S.coins);$('days').textContent=S.over?'Etkinlik bitti':(DAYS-S.day+1)+' gün kaldı';
   $('winTxt').textContent='Bölüm '+S.level;$('mine').textContent=S.mine;$('score').textContent=S.mine;
@@ -374,7 +379,8 @@ $('fiveBtn').onclick=()=>{if(S.over)return;let i=0;const f=()=>{win(i<4);if(++i<
 $('adBtn').onclick=()=>{if(S.ads<=0||S.dbl)return;S.ads--;S.dbl=true;render();fly('🎬 Sıradaki bölüm ×2 yıldız',true);tone(700,1200,.15,'triangle',.06)};
 $('dayBtn').onclick=endDay;
 $('soundBtn').onclick=()=>{sound=!sound;$('soundBtn').textContent='Ses: '+(sound?'açık':'kapalı')};
-$('resetBtn').onclick=()=>{document.querySelectorAll('.modal').forEach(m=>m.remove());S=fresh();V=0;POOL.forEach(s=>s.born=-9);myStars=[];streaks=[];fwp=[];tierT=[-9,-9,-9,-9,-9];buildCrowd();update();render();intro()};
+$('boostBtn').onclick=()=>{if(S.over)return;S.boost=(S.boost||0)+100000;document.querySelectorAll('#arc .acard').forEach((c,i)=>setTimeout(()=>spray(c,4),i*40));fly('🌟 Topluluk +100.000 yıldız',true);tone(500,1200,.3,'triangle',.06);buzz([20,20,40]);update()};
+$('resetBtn').onclick=()=>{landed=[];document.querySelectorAll('.modal').forEach(m=>m.remove());S=fresh();V=0;POOL.forEach(s=>s.born=-9);myStars=[];streaks=[];fwp=[];tierT=[-9,-9,-9,-9,-9];buildCrowd();update();render();intro()};
 $('infoBtn').onclick=()=>modal('Nasıl oynanır?',`
 <p><b>Ortak gökyüzü:</b> kaldığın yerden kazandığın her yeni bölümün yıldızları (1–3) gökyüzüne çıkar. Bütün oyuncular ${DAYS} günde birlikte <b>1.000.000 yıldız</b> yakıyor; gökyüzü gözle görülür şekilde dolar.</p>
 <p><b>Gökyüzü olayları ve hediyeler:</b> ${TIER.map((x,k)=>x*100+'%: '+TNAME[k].replace(/[!🎆💙]/g,'').trim()+', herkese '+TREW[k].txt+' ('+NEED[k]+'⭐ katkıyla)').join(' · ')}. Katkın yetmeden açılan hediye, katkın yetene kadar seni bekler.</p>
