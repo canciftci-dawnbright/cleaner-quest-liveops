@@ -101,6 +101,9 @@ img{-webkit-user-drag:none;user-select:none}
 .arc{position:absolute;left:0;right:0;bottom:0;height:110px;z-index:2;pointer-events:none}
 .arc::before{content:"";position:absolute;left:-12%;right:-12%;bottom:-70px;height:132px;border-radius:50% 50% 0 0/100% 100% 0 0;background:linear-gradient(#2a3592,#141c5a 60%);box-shadow:0 -2px 0 #ffffff2a,0 -10px 24px #000a}
 .acard{position:absolute;transform:translateX(-50%);transition:bottom .3s}
+.acard.back{z-index:0!important;animation:bob 2.6s ease-in-out infinite}
+.acard.back img{filter:brightness(.62) saturate(.8) drop-shadow(0 2px 3px #000b)}
+@keyframes bob{50%{transform:translate(-50%,-4px)}}
 .acard img{width:100%;display:block;filter:drop-shadow(0 3px 4px #000b);transition:opacity .22s,transform .22s}
 .acard img.swap{opacity:0;transform:scale(.5) rotateY(90deg)}
 .acard.bnc img{animation:cbn .5s cubic-bezier(.2,1.6,.4,1)}
@@ -303,16 +306,24 @@ function draw(now){const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1
   g.globalAlpha=1;requestAnimationFrame(draw)}
 function streakFrom(el,x1,y1,c,me,done){const a=el.getBoundingClientRect(),b=cv.getBoundingClientRect();streaks.push({x0:a.left+a.width/2-b.left,y0:Math.min(H+10,a.top-b.top+10),x1,y1,t:0,d:me?.75:.9,tr:[],c,me,done})}
 /* ---------- crowd ---------- */
-const SLOTS=9, MID=4;let slotP=[];
+const SLOTS=9, MID=4;let slotP=[],backP=[];
 function buildCrowd(){const a=$('arc');let h='';slotP=[];const pool=[...PL.players.keys()].sort(()=>Math.random()-.5);
   for(let i=0;i<SLOTS;i++){const me=i===MID,d=Math.abs(i-MID),sz=me?70:Math.round(54-d*3),x=5+(i+.5)/SLOTS*90,b=me?22:Math.round(16-d*d*1.4);
     if(!me)slotP[i]=pool.pop();
     h+=`<div class="acard${me?' me':''}"${me?' id="meCard"':''} style="left:${x}%;bottom:${b}px;width:${sz}px;z-index:${10-d}"><span class="bub"${me?' id="meBub"':''}></span><img${me?' id="meImg"':''} src="${me?(S.claimed[4]?PL.mePearl:PL.me):PL.players[slotP[i]].s}" alt="">${me?'<div class="nm">Sen</div>':''}</div>`}
+  // back row: smaller, dimmer figures that fill the gaps behind the front row
+  backP=[];for(let j=0;j<SLOTS-1;j++){const xm=5+(j+1)/SLOTS*90,d=Math.abs(j+.5-MID),sz=Math.round(44-d*2),b=Math.round(16-d*d*1.4)+38+(d<1?14:0);backP[j]=pool.length?pool.pop():Math.floor(Math.random()*PL.players.length);
+    h+=`<div class="acard back" style="left:${xm}%;bottom:${b}px;width:${sz}px;animation-delay:${-j*.7}s"><span class="bub"></span><img src="${PL.players[backP[j]].s}" alt=""></div>`}
   a.innerHTML=h}
-function crowdTick(){const cards=[...document.querySelectorAll('#arc .acard')];let i;do{i=Math.floor(Math.random()*SLOTS)}while(i===MID);
+function swapCard(c,arr,i){const im=c.querySelector('img');im.classList.add('swap');setTimeout(()=>{const used=new Set([...slotP,...backP]);let q,k=0;do{q=Math.floor(Math.random()*PL.players.length)}while(used.has(q)&&++k<40);arr[i]=q;im.src=PL.players[q].s;im.classList.remove('swap')},230)}
+function backTick(){const bs=[...document.querySelectorAll('#arc .acard.back')];if(!bs.length)return;const j=Math.floor(Math.random()*bs.length),c=bs[j];
+  if(Math.random()<.5){const bb=c.querySelector('.bub');bb.textContent='+'+pick([1,2,3])+'⭐';bb.classList.remove('on');void bb.offsetWidth;bb.classList.add('on');streakFrom(c,rnd(.08,.92)*W,rnd(.12,.6)*H,pick(['#9fd3ff','#c9c2ff']),false)}
+  setTimeout(()=>swapCard(c,backP,j),600)}
+setInterval(()=>{if(S&&!S.over)backTick()},1700);
+function crowdTick(){const cards=[...document.querySelectorAll('#arc .acard:not(.back)')];let i;do{i=Math.floor(Math.random()*SLOTS)}while(i===MID);
   const c=cards[i],n=pick([1,2,3,3,3,6]);c.classList.remove('bnc');void c.offsetWidth;c.classList.add('bnc');const bb=c.querySelector('.bub');bb.textContent='+'+n+'⭐';bb.classList.remove('on');void bb.offsetWidth;bb.classList.add('on');
   streakFrom(c,rnd(.08,.92)*W,rnd(.12,.6)*H,pick(['#9fd3ff','#ffd9f0','#c9c2ff','#bff3d6']),false);
-  setTimeout(()=>{const im=c.querySelector('img');im.classList.add('swap');setTimeout(()=>{const used=new Set(slotP);let q;do{q=Math.floor(Math.random()*PL.players.length)}while(used.has(q));slotP[i]=q;im.src=PL.players[q].s;im.classList.remove('swap')},230)},900)}
+  setTimeout(()=>swapCard(c,slotP,i),900)}
 setInterval(()=>{if(!S||S.over)return;S.t=Math.min(S.t+.003,S.day-.02);update();crowdTick();msg()},1250);
 function msg(){const g_=glob(),k=TIER.findIndex(x=>g_<x*GOAL);$('skymsg').innerHTML=k<0?'Gökyüzü tamamlandı! <b>Teşekkürler</b>':`Sıradaki gökyüzü olayına <b>${fmt(TIER[k]*GOAL-g_)}</b> ⭐`}
 /* ---------- core ---------- */
