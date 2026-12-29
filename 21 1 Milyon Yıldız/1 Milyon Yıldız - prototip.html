@@ -101,6 +101,7 @@ img{-webkit-user-drag:none;user-select:none}
 .arc{position:absolute;left:0;right:0;bottom:0;height:110px;z-index:2;pointer-events:none}
 .arc::before{content:"";position:absolute;left:-12%;right:-12%;bottom:-70px;height:132px;border-radius:50% 50% 0 0/100% 100% 0 0;background:linear-gradient(#2a3592,#141c5a 60%);box-shadow:0 -2px 0 #ffffff2a,0 -10px 24px #000a}
 .acard{position:absolute;transform:translateX(-50%);transition:bottom .3s}
+.acard.me{z-index:20!important}
 .acard.back{z-index:0!important;animation:bob 2.6s ease-in-out infinite}
 .acard.back img{filter:brightness(.62) saturate(.8) drop-shadow(0 2px 3px #000b)}
 @keyframes bob{50%{transform:translate(-50%,-4px)}}
@@ -108,6 +109,8 @@ img{-webkit-user-drag:none;user-select:none}
 .acard img.swap{opacity:0;transform:scale(.5) rotateY(90deg)}
 .acard.bnc img{animation:cbn .5s cubic-bezier(.2,1.6,.4,1)}
 .acard.me img{filter:drop-shadow(0 0 10px #ffd447) drop-shadow(0 3px 4px #000b)}
+.acard .tag{position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);max-width:120%;overflow:hidden;text-overflow:ellipsis;font-size:10.5px;line-height:13px;padding:0 5px;border-radius:999px;background:#0b123fe6;box-shadow:0 0 0 1px #ffffff2a;color:#e6ebff;white-space:nowrap;transition:opacity .22s}
+.acard .tag.swap{opacity:0}
 .acard.me .nm{position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);font-size:12px;line-height:14px;padding:0 7px;border-radius:999px;background:#ffd447;color:#6a3d00;white-space:nowrap}
 .acard .bub{position:absolute;top:-6px;left:50%;transform:translateX(-50%);font-size:11px;line-height:15px;padding:0 5px;border-radius:999px;background:#ffe889;color:#7a4a00;white-space:nowrap;opacity:0;z-index:5}
 .acard .bub.on{animation:bub 1.2s forwards}
@@ -306,20 +309,22 @@ function draw(now){const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1
   g.globalAlpha=1;requestAnimationFrame(draw)}
 function streakFrom(el,x1,y1,c,me,done){const a=el.getBoundingClientRect(),b=cv.getBoundingClientRect();streaks.push({x0:a.left+a.width/2-b.left,y0:Math.min(H+10,a.top-b.top+10),x1,y1,t:0,d:me?.75:.9,tr:[],c,me,done})}
 /* ---------- crowd ---------- */
-const SLOTS=9, MID=4;let slotP=[],backP=[];
+const NAMES=['Mia_23','Emre.K','lucas99','SofiaM','Hana_jp','noah.b','Chloe_x','mateo77','Lina.R','JackP','Yuki_chan','omar.s','EllaBee','Leo_04','Nora.L','diego88','Amelie','KaiW','Zoe_k','Sam.T','ArdaY','ivy_rose','Ben_10','LunaM','tomas.v','MayaG','Felix_D','RosaP','ali.k','NinaB','oscar_7','Jade.W','MilaS','Theo_22','Eva.L','RubyQ','Max_99','Iris.H','CleanQueen','SudsKing'];
+let nameBag=[];const pickName=()=>{if(!nameBag.length)nameBag=[...NAMES].sort(()=>Math.random()-.5);return nameBag.pop()};
+const SLOTS=9, MID=4;let slotP=[],backP=[],lowP=[];
 function buildCrowd(){const a=$('arc');let h='';slotP=[];const pool=[...PL.players.keys()].sort(()=>Math.random()-.5);
-  for(let i=0;i<SLOTS;i++){const me=i===MID,d=Math.abs(i-MID),sz=me?70:Math.round(54-d*3),x=5+(i+.5)/SLOTS*90,b=me?22:Math.round(16-d*d*1.4);
+  for(let i=0;i<SLOTS;i++){const me=i===MID,d=Math.abs(i-MID),sz=me?70:Math.round(54-d*3),x=5+(i+.5)/SLOTS*90,b=me?24:Math.round(20-d*d*.9);
     if(!me)slotP[i]=pool.pop();
-    h+=`<div class="acard${me?' me':''}"${me?' id="meCard"':''} style="left:${x}%;bottom:${b}px;width:${sz}px;z-index:${10-d}"><span class="bub"${me?' id="meBub"':''}></span><img${me?' id="meImg"':''} src="${me?(S.claimed[4]?PL.mePearl:PL.me):PL.players[slotP[i]].s}" alt="">${me?'<div class="nm">Sen</div>':''}</div>`}
+    h+=`<div class="acard${me?' me':''}"${me?' id="meCard"':''} style="left:${x}%;bottom:${b}px;width:${sz}px;z-index:${10-d}"><span class="bub"${me?' id="meBub"':''}></span><img${me?' id="meImg"':''} src="${me?(S.claimed[4]?PL.mePearl:PL.me):PL.players[slotP[i]].s}" alt="">${me?'<div class="nm">Sen</div>':'<div class="tag">'+pickName()+'</div>'}</div>`}
   // back row: smaller, dimmer figures that fill the gaps behind the front row
   backP=[];for(let j=0;j<SLOTS-1;j++){const xm=5+(j+1)/SLOTS*90,d=Math.abs(j+.5-MID),sz=Math.round(44-d*2),b=Math.round(16-d*d*1.4)+38+(d<1?14:0);backP[j]=pool.length?pool.pop():Math.floor(Math.random()*PL.players.length);
     h+=`<div class="acard back" style="left:${xm}%;bottom:${b}px;width:${sz}px;animation-delay:${-j*.7}s"><span class="bub"></span><img src="${PL.players[backP[j]].s}" alt=""></div>`}
   a.innerHTML=h}
-function swapCard(c,arr,i){const im=c.querySelector('img');im.classList.add('swap');setTimeout(()=>{const used=new Set([...slotP,...backP]);let q,k=0;do{q=Math.floor(Math.random()*PL.players.length)}while(used.has(q)&&++k<40);arr[i]=q;im.src=PL.players[q].s;im.classList.remove('swap')},230)}
-function backTick(){const bs=[...document.querySelectorAll('#arc .acard.back')];if(!bs.length)return;const j=Math.floor(Math.random()*bs.length),c=bs[j];
+function swapCard(c,arr,i){const im=c.querySelector('img');im.classList.add('swap');setTimeout(()=>{const used=new Set([...slotP,...backP,...lowP]);let q,k=0;do{q=Math.floor(Math.random()*PL.players.length)}while(used.has(q)&&++k<40);arr[i]=q;im.src=PL.players[q].s;im.classList.remove('swap');const tg=c.querySelector('.tag');if(tg){tg.textContent=pickName();tg.classList.remove('swap')}},230);const tg=c.querySelector('.tag');if(tg)tg.classList.add('swap')}
+function backTick(){const low=false,bs=[...document.querySelectorAll(low?'#arc .acard.low':'#arc .acard.back')];if(!bs.length)return;const j=Math.floor(Math.random()*bs.length),c=bs[j];
   if(Math.random()<.5){const bb=c.querySelector('.bub');bb.textContent='+'+pick([1,2,3])+'⭐';bb.classList.remove('on');void bb.offsetWidth;bb.classList.add('on');streakFrom(c,rnd(.08,.92)*W,rnd(.12,.6)*H,pick(['#9fd3ff','#c9c2ff']),false)}
-  setTimeout(()=>swapCard(c,backP,j),600)}
-setInterval(()=>{if(S&&!S.over)backTick()},1700);
+  setTimeout(()=>swapCard(c,low?lowP:backP,j),600)}
+setInterval(()=>{if(S&&!S.over)backTick()},1200);
 function crowdTick(){const cards=[...document.querySelectorAll('#arc .acard:not(.back)')];let i;do{i=Math.floor(Math.random()*SLOTS)}while(i===MID);
   const c=cards[i],n=pick([1,2,3,3,3,6]);c.classList.remove('bnc');void c.offsetWidth;c.classList.add('bnc');const bb=c.querySelector('.bub');bb.textContent='+'+n+'⭐';bb.classList.remove('on');void bb.offsetWidth;bb.classList.add('on');
   streakFrom(c,rnd(.08,.92)*W,rnd(.12,.6)*H,pick(['#9fd3ff','#ffd9f0','#c9c2ff','#bff3d6']),false);
